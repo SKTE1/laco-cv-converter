@@ -1815,6 +1815,17 @@ function parseEducation(T){const out=[];let cur=null,pend=null;
    const d=pp||pend||{start:'',end:''};cur={degree:deg,school:sch,city,start:d.start,end:d.end};pend=null;out.push(cur)}
   else{const [sch,city='']=clean.split(/\s*(?:,|\s[—–|]\s)\s*/);cur.school=sch;cur.city=city;if(pp&&!cur.start){cur.start=pp.start;cur.end=pp.end}}}
  return out.filter(e=>e.degree)}
+// one certificate line split into its fields, in this order: the code first (a labelled ID such as "Credential ID: X7K2",
+// else an exam code such as PL-300, AZ-104, CLF-C02 or 1Z0-071), then the date (the first one: when it was obtained),
+// then the rest is the name, without brackets, colons, labels ("Issued", "Behaald") and loose dividers
+const CERT_ID=/\b(?:credential\s*id|certificate\s*(?:id|no\.?|number|nr\.?)|certifica(?:at|t)\s*(?:id|nr\.?|nummer|n[°o]\.?)|licen[cs]e\s*(?:id|no\.?|number)|id\s*[:#])\s*[:#.]?\s*([A-Z0-9][A-Z0-9\-\/]*\d[A-Z0-9\-\/]*)/i;
+const CERT_CODE=/\b(?:[A-Z]{2,4}-[A-Z]?\d{2,4}[A-Z]?|\d[A-Z]\d-\d{3})\b/;
+const CERT_LABEL=/\b(?:issued(?:\s+on|\s+by)?|obtained(?:\s+on)?|achieved|awarded|earned|completed|expires?(?:\s+on)?|expiry(?:\s+date)?|expiration(?:\s+date)?|valid\s+(?:until|through|till)|no\s+expiration\s+date|date|behaald(?:\s+op)?|verkregen(?:\s+op)?|uitgereikt(?:\s+op)?|geldig\s+tot|vervalt(?:\s+op)?|d[ée]livr[ée]e?(?:\s+le)?|obtenue?(?:\s+le)?|expire\s+le|valable\s+jusqu['’]au)\b\s*:?/gi;
+function splitCert(t){let x=cleanLine(String(t||'')).replace(/^[\-–*•▪●]+\s*/,'').replace(/\s+/g,' ').trim(),code='',year='';
+ const id=x.match(CERT_ID);if(id){code=id[1];x=x.replace(id[0],' ')}else{const m=x.match(CERT_CODE);if(m){code=m[0];x=x.replace(m[0],' ')}}
+ const d=x.match(new RegExp(DATE_W,'i'));if(d)year=normDate(d[0]);
+ const name=stripDates(x).replace(CERT_LABEL,' ').replace(/[()\[\]{}:]/g,' ').replace(/\s+([,;.])/g,'$1').replace(/\s*[|·•\/;,–—-]\s*(?=[|·•\/;,–—-]|$)/g,' ').replace(/^[\s|·•\/;,.–—-]+|[\s|·•\/;,–—-]+$/g,'').replace(/\s{2,}/g,' ').trim();
+ return {name,code,year}}
 function suggest(lines){const out={name:'',summary:'',hard:[],soft:[],languages:[],education:[],certificates:[],exp:[],employers:[],positions:[]};
  const p1=lines.filter(l=>l.page==1),big=[...p1].sort((a,b)=>b.sz-a.sz);
  const nm=big.find(l=>/^[\p{L}'’.\- ]{3,40}$/u.test(l.t)&&l.t.split(' ').length>=2&&l.t.split(' ').length<=4&&!headOf(l.t));
@@ -1835,9 +1846,7 @@ function suggest(lines){const out={name:'',summary:'',hard:[],soft:[],languages:
    // a date alone on a line belongs to the certificate above it ("… (Tableau" / "02/2016")
    const dOnly=it.match(/^\(?\s*((?:\d{1,2}\s*[\/.-]\s*)?(?:19|20)\d{2})\s*\)?$/);if(dOnly){const prev=out.certificates.at(-1);if(prev&&!prev.year){prev.year=dOnly[1].replace(/\s+/g,'');prev.name=prev.name.replace(/\s*[(|]\s*$/,'')}continue}
    if(it.length<4)continue;
-   const code=(it.match(/\b[A-Z]{2,3}-\d{3}\b/)||[''])[0],dm=it.match(/\b(?:\d{1,2}\s*[\/.-]\s*)?(?:19|20)\d{2}\b/),yr=dm?dm[0].replace(/\s+/g,''):'';
-   const name=it.replace(code,'').replace(dm?dm[0]:'\u0000','').replace(/[\s:|()\-–,]+$/,'').replace(/^[\s:|()\-–,]+/,'').replace(/\s*[|(]\s*\)?\s*$/,'').replace(/\s*\(\s*$/,'').trim();
-   if(name)out.certificates.push({name,code,year:yr})}
+   const {name,code,year}=splitCert(it);if(name)out.certificates.push({name,code,year})}
   if(sec=='education')out.education.push(...parseEducation(T));
   buf=[]};
  const body=[...lines].map(l=>l.sz).sort((a,b)=>a-b)[Math.floor(lines.length/2)]||10,lastOf={};let prev=null;
@@ -2776,6 +2785,13 @@ function addToField(f,t){const hint=$('#txthint'),d=f.dataset.t;
   if(!e){e={id:'e'+Date.now(),organisation:name,function:'',start:'',end:''};S.employers.push(e)}moveToEmployer(p,e.id,true);isSample=false;rerender();lastPath='@emp';
   hint.classList.remove('err');hint.classList.add('ok');hint.textContent=`Employer: ${name}.`;return}
  if(/^education\.\d+\.(degree|school|city)$/.test(f.dataset.k||'')){const c=stripDates(t);if(c)t=c}
+ // a certificate line fills its own fields: code, date and name (see splitCert). Text for the code or year field
+ // that holds no code or date goes in that field as it is.
+ const cm=(f.dataset.k||'').match(/^certificates\.(\d+)\.(name|code|year)$/);
+ if(cm){const c=splitCert(t);if(cm[2]=='name'||c[cm[2]]){const put=[];
+  for(const k of ['name','code','year']){if(!c[k])continue;const g=document.querySelector(`#panel [data-k="${CSS.escape(`certificates.${cm[1]}.${k}`)}"]`);if(!g)continue;
+   g.value=c[k];g.dispatchEvent(new Event('input',{bubbles:true}));put.push(g.closest('.f')?.querySelector('label')?.childNodes[0]?.textContent?.trim()||k)}
+  if(put.length){f.focus({preventScroll:true});hint.classList.remove('err');hint.classList.add('ok');hint.textContent=`Put in ${put.join(', ').replace(/, ([^,]*)$/,' and $1')}.`;return}}}
  // a period added to a start or end field fills both: "2016 - 2021" -> start 2016, end 2021
  const dm=(f.dataset.k||'').match(/^(.*)\.(start|end)$/);
  if(dm&&(PERIOD_RE.test(t)||/(?:19|20)\d\d\s*[-–—~→>\/|]\s*(?:(?:19|20)\d\d|\d{1,2}[\/.-](?:19|20)\d\d|\w+)/.test(t))){const pp=parsePeriod(t);
