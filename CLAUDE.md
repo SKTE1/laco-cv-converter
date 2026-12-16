@@ -1,0 +1,80 @@
+# Notes for Claude
+
+## What this is
+CV Converter (formerly "LACO CV builder"): a single-file browser tool that turns an external CV (PDF) or an
+older LACO PowerPoint into a LACO-template CV named `ACHTERNAAM Voornaam.pptx`. No LLM and no server: CVs
+hold personal data, so everything runs in the browser. See `README.md` for the user-facing picture.
+
+## Hard rules
+- **No personal data, ever.** Never add real CVs, photos, names or CV text to the repo, tests, fixtures,
+  commit messages or screenshots. Test only with the fictional people in `tests/fixtures/`. If a user shares a
+  real CV to debug, read it locally, fix the rule, then delete it; reproduce the case with a fictional fixture.
+- **No AI and no network for CV data.** Don't add calls to LLMs, APIs or upload endpoints. The only network
+  use is loading JSZip and pdf.js from cdn.jsdelivr.net (`LIBS` in the source).
+- Edit `src/cv_builder.src.html`, then run `python3 build.py`. Never edit `dist/cv_builder.html` by hand.
+  The build is deterministic: the same source gives a byte-identical file.
+- After a change, run `python3 tests/run_all.py`. Add a test with a fictional fixture for each fix to reading
+  or round-tripping.
+- Commit each finished change with a short message saying what changed for the user.
+- Keep the stored internal name `LACO CV builder` in exported files (docProps); older exports are recognised by it.
+  The visible name is "CV Converter".
+
+## Source map (`src/cv_builder.src.html`, one file, ~2,800 long lines)
+Search by name; line numbers drift.
+
+| Area | Functions |
+|---|---|
+| Start screen, modes | `startScreen`, `ikOpen` (intake overlay), `toFinetune` (intake to fine-tune without download), `setMode` |
+| Templates | `getTemplate` (custom upload, else freelance, else LACO), `lacoTemplate`, `freelanceTemplate` (LACO template plus the `__FLDELTA__` zip of freelance layouts), `isFL` (`profile.noPhoto && !TPL.custom`), `setKind`/`paintKind` |
+| Export | `buildPptx`: fills template placeholders by index; writes the CV JSON (no photo) and per-slide text fingerprints (`slidesSig`) to `docProps/custom.xml` as `LacoCvData` and `LacoCvCheck` |
+| Fine-tune reading | `readPptx` returns `cvData {data, changed}`; `takeChangedSlides` merges re-read data for slides whose text changed; `parseBox` reads a position card into one or more projects |
+| PDF reading | `suggest` (whole CV, section headings in EN/NL/FR), `applyMarks` and `markedOf` (intake marking) |
+| Text rules | `splitName`, `nameCase`, `roleCase`, `orgCase`, `langCase`, `levelCase`, `splitItems`/`splitResp` (every divider becomes a bullet), `parsePeriod`, `stripDates` |
+| Editor | `pickField` and `addToField` (Add from the CV), `moveToEmployer`, the panel renderers, the `GS` box selection in fine-tune |
+| Preview of an uploaded PowerPoint | `paraInfo` and the `.ot` renderer, `fitText` |
+| Photo | `restylePhotos`, `photoShown` (a 900px preview), one focus point and zoom in `profile.photoFit` |
+
+Storage: localStorage `lacoCvDraft` (the CV) and `lacoCvSettings`; IndexedDB `lacoCv` for uploaded designs and final slides.
+
+## Behaviour to keep working
+**Intake marking**
+- Once anything is marked, only marked parts are filled; skipped parts stay empty. The role is not a marking step,
+  so it stays empty (the freelance headline then shows its placeholder).
+- Marks are read in CV order, whatever order they were clicked in.
+- The marked name is used as marked. Only a label ("Name:"), text after `| • , ;` and contact details are cut off.
+  One line: capitals mark the surname, else the surname starts at the first particle (van, de, den…), else after the
+  first word. Lower-case particles stay lower case. A heading word marked as the first line is dropped (`HEAD_WORDS`).
+- Multiple educations from one marked block; positions split on date lines; the job-word list (`ROLE_RE`) decides the role line.
+
+**Fine-tune reading of LACO PowerPoints**
+- The timeline is the backbone. Grey rows are employers (colour is used only when rows vary); white rows are positions.
+  An empty Organisation with a name under Project means that name is the client. "Internal" is never a client.
+- Position cards: line 1 `Employer | Client`, line 2 `period | role`, then sections ("Project", "Project & Responsibilities",
+  "Responsibilities", "Environment & tools", EN/NL/FR). Each new "Project" label starts a new project.
+- Cards are matched to timeline rows by employer and client (`fits`), then period and role. A typo of up to two letters in
+  a name of five or more letters still matches. Employer dates come from their positions; a year-only start counts as January.
+- With `LacoCvData` present, unchanged slides come back exactly (bold included). Changed slides are re-read and merged.
+  The role is one value: edit it on the card or the timeline and both follow.
+
+**Editing**
+- Positions on the timeline: white rows leave Organisation empty; a client position gets one row with the client under
+  Project; an internal position gets a row per project. Up to 4 positions per slide, rows aligned.
+- Internal or Nothing positions take their role from the employer's function (one field for both).
+- Moving a position to another existing employer makes the old employer its client (unless it already had one) and removes
+  the old employer if nothing is left under it. "New employer" never does this.
+- Hidden positions: `cards === false` (not on position slides) or `timeline === false`; a clickable crossed-out eye unhides them.
+- Combined layout: heading "Project & Responsibilities", longer text (`LIM.combined`), responsibilities always bullets.
+- Capitals are fixed on the fly for roles, organisations, clients, languages and levels.
+
+## Known gaps
+- `generate_cv.py` (Python mirror) is behind the browser tool and expects a template deck with an example timeline table;
+  with the current `templates/LACO CV template.pptx` it stops with "Template needs one example timeline table".
+  Its timeline rows were updated to the current rule. Either bring it up to date or retire it; the browser tool is the reference.
+- The fine-tune preview of an uploaded PowerPoint is redrawn by the tool, so it is close but not exact. An exact preview
+  would need a PDF of the deck (exported by PowerPoint, or LibreOffice compiled to WebAssembly, ~75 MB).
+- Fine-tune reading rests on word lists (section labels, job words). A CV that uses other words gets misread there.
+
+## Elsewhere
+- The published tool and the presentation decks (Dutch and English) live as artifacts on claude.ai, not in this repo.
+- Roadmap: a SharePoint web part (SPFx), with groups deciding intake or fine-tune, and opening and saving in the CV library
+  (one folder per consultant, a subfolder per client).
