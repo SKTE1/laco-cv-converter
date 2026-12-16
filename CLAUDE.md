@@ -45,6 +45,10 @@ Storage: localStorage `lacoCvDraft` (the CV) and `lacoCvSettings`; IndexedDB `la
   One line: capitals mark the surname, else the surname starts at the first particle (van, de, den…), else after the
   first word. Lower-case particles stay lower case. A heading word marked as the first line is dropped (`HEAD_WORDS`).
 - Multiple educations from one marked block; positions split on date lines; the job-word list (`ROLE_RE`) decides the role line.
+- Optional position count (`MK.count`, the field on the Positions step): when the date lines give another number, `fitCount`
+  scores every possible start (own dates +2, two header lines +2, job word +1, bold +1, a "Project:"/"Client:" label -3,
+  indented -2) and keeps the strongest. Too many: the weakest become projects of the position above. Too few: short
+  non-bullet lines in the text with dates, a job word or bold start new positions. Still off: a toast says so.
 
 **Fine-tune reading of LACO PowerPoints**
 - The timeline is the backbone. Grey rows are employers (colour is used only when rows vary); white rows are positions.

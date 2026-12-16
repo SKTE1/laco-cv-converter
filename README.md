@@ -8,7 +8,7 @@ so nothing leaves the user's computer.
 
 | Mode | Starts from | What happens |
 |---|---|---|
-| **Intake** | An external CV (PDF), usually from a candidate | The user marks the parts of the CV (name, summary, skills, languages, education, certificates, positions). Each marked part is read with its own rules and filled into the slides. Parts that are not marked stay empty. Skipping marking lets the tool read the whole CV itself. |
+| **Intake** | An external CV (PDF), usually from a candidate | The user marks the parts of the CV (name, summary, skills, languages, education, certificates, positions). Each marked part is read with its own rules and filled into the slides. Parts that are not marked stay empty. On the Positions step the user can also say how many positions the CV lists, and the tool then splits the marked text into exactly that many. Skipping marking lets the tool read the whole CV itself. |
 | **Fine-tune** | An existing LACO PowerPoint CV (old or made with this tool) | The tool reads the slides back into its editor. A CV exported by this tool carries its own data, so unchanged slides come back exactly. |
 
 In both modes the user edits by clicking a part of a slide; the editor opens beside it. The uploaded CV
@@ -76,6 +76,7 @@ The tests open the built file in a headless browser and check:
 - `test_names.py`: a marked name is used exactly, for six name layouts.
 - `test_roundtrip.py`: exporting a full CV and opening it again in fine-tune gives back exactly the same CV.
 - `test_select_box.py`: dragging a box in fine-tune adds several pieces of text at once, in reading order.
+- `test_position_count.py`: with a number of positions given while marking, a marked block is split into exactly that many positions.
 
 Without internet (or where cdn.jsdelivr.net is blocked), point `LIBS_DIR` at a `node_modules` folder that holds
 the same versions the tool loads:
