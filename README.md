@@ -31,6 +31,13 @@ The template is chosen per CV in **Settings › Design**.
 Open `dist/cv_builder.html` in Chrome or Edge. It needs internet once per load for two libraries
 (JSZip and pdf.js from cdn.jsdelivr.net); everything else, including the templates and fonts, is inside the file.
 
+### Hosted version
+
+`.github/workflows/pages.yml` rebuilds the tool and publishes it on GitHub Pages after every push to `main`
+(usually live within a few minutes). It publishes only the built tool, as `index.html`. To switch it on, set
+**Settings › Pages › Source** to **GitHub Actions**. A GitHub Pages site is public, even from a private repository,
+and Pages on a private repository needs a paid GitHub plan. CVs are still never uploaded: the page runs in the browser.
+
 ## Project layout
 
 | Path | What |
