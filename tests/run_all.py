@@ -2,7 +2,7 @@
 import subprocess, sys, pathlib
 here = pathlib.Path(__file__).parent
 bad = 0
-for t in ['test_intake_marking.py', 'test_names.py', 'test_roundtrip.py', 'test_select_box.py']:
+for t in ['test_intake_marking.py', 'test_names.py', 'test_roundtrip.py', 'test_select_box.py', 'test_position_count.py']:
     print(f'\n== {t}')
     bad |= subprocess.call([sys.executable, str(here / t)], cwd=here)
 sys.exit(bad)

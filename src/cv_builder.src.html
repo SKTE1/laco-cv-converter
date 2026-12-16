@@ -245,6 +245,7 @@ h4.sub{margin:6px 0 10px;font-size:15px}
 #pages .ot p:hover,#pages .ot p.on,#pages .otb td:hover{background:rgba(22,190,207,.16);cursor:pointer}
 #markbar .mk{background:var(--wash);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 12px}
 .mkt{margin:0 0 4px;font-size:16px;font-weight:700}.mkchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.mkcount{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin:4px 0}.mkcount input{width:90px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--ink);font:600 13px Montserrat,sans-serif}
 .mkc{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:4px 10px;font:600 12px Montserrat,sans-serif;cursor:pointer}
 .mkc.on{border-color:var(--c);box-shadow:0 0 0 1.5px var(--c) inset}.mkc.has{background:color-mix(in srgb,var(--c) 22%,transparent)}.mkc span{opacity:.8}
 .mkb{display:flex;align-items:center;gap:8px}
@@ -1748,15 +1749,16 @@ function positionsFromPdf(ps){const employers=[],positions=[];
  return {employers,positions}}
 // positions the user marked as one block: split it into entries and read each entry's header lines (period, organisation, role)
 // and its text, whatever the order of the header lines. "Role (Consultant at TMC)" means the employer is TMC and the organisation is the client.
-function markedPositions(ps){const ONLY=new RegExp('^\\s*(?:'+PERIOD_RE.source+'|'+DATE_W+')\\s*$','i'),employers=[],positions=[],entries=[];let cur=null;
+function markedPositions(ps,want){const ONLY=new RegExp('^\\s*(?:'+PERIOD_RE.source+'|'+DATE_W+')\\s*$','i'),employers=[],positions=[],entries=[];let cur=null;
  const isText=p=>{const t=cleanLine(p.t);return p.bullet||t.length>95||(/[.!?]$/.test(t)&&t.split(' ').length>9)};
  const per=t=>{const m=t.match(PERIOD_RE)||(ONLY.test(t)?[t.trim()]:null);if(!m)return null;
   const parts=m[0].replace(/^(since|sinds|depuis|vanaf|from|van|de|du)\s+/i,'').split(/\s*(?:[-–—~→>]|\bto\b|\btot\b|\buntil\b|\bà\b|\bau\b)\s*/i).filter(Boolean);
   return {hit:m[0],start:normDate(parts[0]||''),end:parts[1]?normDate(parts[1]):''}};
  for(const p of ps){const t=cleanLine(p.t).trim();if(!t||headOf(t,true)=='experience')continue;
-  if(isText(p)){if(!cur){cur={hdr:[],text:[],per:null};entries.push(cur)}cur.text.push({...p,t});continue}
-  const d=per(t);if(!cur||cur.text.length||(d&&cur.per)){cur={hdr:[],text:[],per:null};entries.push(cur)}
-  if(d&&!cur.per){cur.per=d;const rest=t.replace(d.hit,'').replace(/^[\s|,·\-–]+|[\s|,·\-–]+$/g,'');if(rest)cur.hdr.push(rest)}else cur.hdr.push(t)}
+  if(isText(p)){if(!cur){cur={hdr:[],text:[],per:null,p0:p};entries.push(cur)}cur.text.push({...p,t});continue}
+  const d=per(t);if(!cur||cur.text.length||(d&&cur.per)){cur={hdr:[],text:[],per:null,p0:p};entries.push(cur)}
+  if(d&&!cur.per){cur.per=d;const rest=t.replace(d.hit,'').replace(/\s*[\[(]\s*[\])]/g,'').replace(/^[\s|,·\-–]+|[\s|,·\-–]+$/g,'');if(rest)cur.hdr.push(rest)}else cur.hdr.push(t)}
+ fitCount(entries,want,per);
  for(const e of entries){if(!e.hdr.length&&!e.text.length)continue;let hdr=[...e.hdr];
   if(hdr.length==1){const sp=hdr[0].split(/\s+(?:[|@–—-]|at|bij|chez)\s+/i);if(sp.length==2)hdr=sp}
   let cl='';hdr=hdr.map(h=>h.replace(/\(\s*(?:client|klant|customer|opdrachtgever)\s*[:\-]?\s*([^()]+)\)/i,(_,x)=>{cl=x.trim();return ''}).replace(/\s*[-–|,]?\s*$/,'').trim()).filter(Boolean);
@@ -1765,13 +1767,36 @@ function markedPositions(ps){const ONLY=new RegExp('^\\s*(?:'+PERIOD_RE.source+'
   const at=role.match(/\(([^()]*?)\b(?:at|bij|chez|via|for|voor)\s+([^()]+)\)/i);if(at){emp=at[2].trim();role=role.replace(at[0],'').trim()}
   if(emp&&org&&nrm(emp)!=nrm(org))client=org;else if(!emp)emp=org;
   if(cl){client=cl;if(!emp)emp=org}
-  const resp=[],desc=[];for(const b of e.text)(b.bullet?resp:desc).push(b.t.replace(/^[\-–•*▪●]\s*/,''));
+  const proj=(name,text)=>{const resp=[],desc=[];for(const b of text)(b.bullet?resp:desc).push(b.t.replace(/^[\-–•*▪●]\s*/,''));
+   return {name,layout:resp.length&&desc.length?'separate':'combined',description:desc.join(' '),responsibilities:resp,tools:[]}};
+  const projects=[proj('',e.text),...(e.more||[]).map(m=>proj(m.name,m.text))].filter((q,i,a)=>a.length==1||q.name||q.description||q.responsibilities.length);
   const name=emp||'Employer',start=e.per?.start||'',end=e.per?.end||'';let em=employers.find(x=>nrm(x.organisation)==nrm(name));
   if(!em){em={id:'pm'+employers.length,organisation:name,function:'',start,end};employers.push(em)}
   else{if(start&&(!em.start||ykey(start)<ykey(em.start)))em.start=start;if(end=='Present'||ykey(end)>ykey(em.end))em.end=end}
-  positions.push({employer:em.id,client,placement:client?'client':'internal',role,start,end,
-   projects:[{name:'',layout:resp.length&&desc.length?'separate':'combined',description:desc.join(' '),responsibilities:resp,tools:[]}]})}
+  positions.push({employer:em.id,client,placement:client?'client':'internal',role,start,end,projects})}
  return {employers,positions}}
+// the user said how many positions the CV has: when the date lines give another number, keep the strongest starts.
+// Every place where a position could start gets a score (its own dates, a role word, a header of two lines, bold,
+// not indented, not a "Project:" or "Client:" line). Too many entries: the weakest starts become projects of the
+// position above them. Too few: short lines inside the text that look like a header (dates, role word, bold) start one.
+const PROJ_LABEL=/^(?:project|projet|opdracht|mission|client|klant|customer|opdrachtgever)\b\s*[:\-–]?\s*/i;
+function fitCount(entries,want,per){want=+want||0;const live=()=>entries.filter(e=>e.hdr.length||e.text.length);if(!want||live().length==want)return;
+ const L=live(),base=Math.min(...L.map(e=>e.p0?.ind??0));
+ const score=(lines,p0,hasPer)=>{const h=lines.join(' ');let s=0;if(hasPer)s+=2;if(lines.length>=2)s+=2;if(ROLE_RE.test(h))s+=1;if(p0?.bold)s+=1;
+  if(PROJ_LABEL.test(lines[0]||''))s-=3;if((p0?.ind??0)>base+5)s-=2;return s};
+ if(L.length>want){const cut=L.slice(1).map((e,k)=>({k:k+1,s:score(e.hdr,e.p0,!!e.per)})).sort((a,b)=>b.s-a.s||a.k-b.k).slice(0,want-1).map(c=>c.k);
+  const keep=new Set([0,...cut]);let into=null;
+  for(let k=0;k<L.length;k++){const e=L[k];if(keep.has(k)){into=e;continue}
+   const name=e.hdr.map(h=>h.replace(/\s*[\[(]\s*[\])]/g,'').replace(PROJ_LABEL,'').trim()).filter(Boolean).join(' · ');
+   if(!into.per&&e.per)into.per=e.per;else if(into.per&&e.per&&ykey(e.per.end||'')>ykey(into.per.end||''))into.per={...into.per,end:e.per.end};
+   (into.more=into.more||[]).push({name,text:e.text});e.hdr=[];e.text=[]}
+  return}
+ const cand=[];L.forEach((e,k)=>e.text.forEach((b,j)=>{if(b.bullet||j==0&&!e.hdr.length)return;const t=b.t,w=t.split(/\s+/).length;if(w>12||/[.;]$/.test(t))return;
+  const d=per(t),s=(d?2:0)+(ROLE_RE.test(t)?1:0)+(b.bold?1:0);if(s>=1)cand.push({e,j,s,d})}));
+ cand.sort((a,b)=>b.s-a.s).splice(want-L.length);
+ for(const c of cand.sort((a,b)=>entries.indexOf(b.e)-entries.indexOf(a.e)||b.j-a.j)){const e=c.e,rest=e.text.splice(c.j),first=rest.shift();
+  const n={hdr:[],text:rest,per:null,p0:first};if(c.d){n.per=c.d;const r=first.t.replace(c.d.hit,'').replace(/^[\s|,·\-–]+|[\s|,·\-–]+$/g,'');if(r)n.hdr.push(r)}else n.hdr.push(first.t);
+  entries.splice(entries.indexOf(e)+1,0,n)}}
 const ykey=d=>d=='Present'?999999:(m=>m?+m[2]*100+(+m[1]||0):0)(String(d||'').match(/^(?:(\d{1,2})\/)?((?:19|20)\d\d)$/));
 
 // studies from the lines of an education part, several of them: "Degree | School, City | 2016 - 2021" on one line,
@@ -2558,7 +2583,7 @@ $('#ikDrop').addEventListener('dragleave',e=>e.currentTarget.classList.remove('o
 $('#ikDrop').addEventListener('drop',e=>{e.preventDefault();e.currentTarget.classList.remove('over');ikFile(e.dataTransfer.files[0])});
 $('#ikNoCv').onclick=()=>{$('#ik').hidden=true;toggleDrawer(true)};
 /* ---------- intake: the user shows where each part of the CV is; the tool then reads each part with the right rules ---------- */
-let CVP=[];const MK={on:false,step:0,marks:{},done:false,undo:[],redo:[]};
+let CVP=[];const MK={on:false,step:0,marks:{},done:false,undo:[],redo:[],count:0};
 // Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) while marking
 function mkSnap(){MK.undo.push(JSON.stringify(MK.marks));if(MK.undo.length>200)MK.undo.shift();MK.redo=[]}
 function mkUndo(back){const from=back?MK.undo:MK.redo,to=back?MK.redo:MK.undo;if(!from.length){toast(back?'Nothing to undo':'Nothing to redo');return}
@@ -2575,9 +2600,11 @@ function renderMarkbar(){const el=$('#markbar');if(!CVP.length||S.mode!='intake'
  el.innerHTML=`<div class="mk"><p class="mkt">Where is the <b style="color:${c}">${l.toLowerCase()}</b>?</p>
  <p class="hint">Click the paragraphs in the CV below, or drag a box around them. Click again to take one off.</p>
  <div class="mkchips">${MCATS.map(([k2,l2,c2],i)=>`<button class="mkc ${i==MK.step?'on':''} ${n(k2)?'has':''}" data-mk="go" data-i="${i}" style="--c:${c2}">${l2}${n(k2)?` <span>${n(k2)}</span>`:''}</button>`).join('')}</div>
+ ${k=='experience'?`<label class="mkcount">How many positions does the CV list? <input id="mkCount" type="number" min="1" max="40" inputmode="numeric" placeholder="optional" value="${MK.count||''}"></label><p class="hint">With a number, the tool splits the marked text into exactly that many positions. Extra dated blocks, such as projects, go under the position above them.</p>`:''}
  <div class="mkb"><button class="btn pri sm" data-mk="next">${MK.step==MCATS.length-1?'Done':n(k)?'Next':'Skip'}</button>${MK.step==MCATS.length-1?'':'<button class="btn ghost sm" data-mk="finish">Finish now</button>'}<button class="lnk" data-mk="off">Skip this step</button></div>${$('#ik').hidden?'':'<p class="hint ikh">Each part you mark is read with the rules for that part, and added when you finish. Parts you skip stay empty. Skip this step to let the tool read the whole CV itself.</p>'}</div>`}
 function paintMarks(){for(const h of document.querySelectorAll('#pages .hot')){const i=+h.dataset.i,k=MK.marks[i],c=k&&catOf(k);h.classList.toggle('mk',!!c);h.style.setProperty('--c',c?c[2]:'');h.dataset.mkl=c&&MK.marks[i-1]!==k?c[1]:''}   // one label at the start of each marked part
  document.body.classList.toggle('marking',MK.on)}
+$('#markbar').addEventListener('input',e=>{if(e.target.id=='mkCount')MK.count=Math.max(0,Math.min(40,parseInt(e.target.value,10)||0))});
 $('#markbar').addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(!b)return;const a=b.dataset.mk;
  if(a=='go')MK.step=+b.dataset.i;
  const inIk=!$('#ik').hidden;
@@ -2589,7 +2616,7 @@ $('#markbar').addEventListener('click',e=>{const b=e.target.closest('[data-mk]')
  if(a=='keep'){ikClose(false);return}
  if(a=='next'){if(MK.step<MCATS.length-1)MK.step++;else if(done())return}
  if(a=='finish'){if(done())return}
- if(a=='off'){MK.on=false;MK.marks={};applyMarks();if(inIk){ikClose(false);return}}
+ if(a=='off'){MK.on=false;MK.marks={};MK.count=0;applyMarks();if(inIk){ikClose(false);return}}
  if(a=='again'){MK.on=true;MK.step=MK.step||0;if(inIk){renderMarkbar();paintMarks();return}ikMark();return}
  renderMarkbar();paintMarks()});
 // click a paragraph to mark it for the current part, or drag a box over several
@@ -2623,7 +2650,8 @@ function applyMarks(){if(!found)return;const auto=found.auto||found.s;found.auto
  if(has('summary'))s.summary=m.summary;
  if(has('hard')){s.hard=m.hard;s.soft=m.soft}
  for(const k of ['languages','education','certificates'])if(has(k))s[k]=m[k];
- if(has('experience')){const r=markedPositions(part('experience'));const use=r.positions.length?r:m;s.employers=use.employers;s.positions=use.positions}
+ if(has('experience')){const r=markedPositions(part('experience'),MK.count);
+  if(MK.count&&r.positions.length&&r.positions.length!=MK.count)toast(`Found ${r.positions.length} position${r.positions.length==1?'':'s'}, not ${MK.count}: check the timeline`);const use=r.positions.length?r:m;s.employers=use.employers;s.positions=use.positions}
  found.s=s;renderFound();renderMarkbar();update()}
 // people often mark the heading too ("LANGUAGES", "Werkervaring", "Compétences :"): the first marked paragraph of each part
 // is dropped when it is only a heading, and a heading in front of its text ("Talen: Nederlands, Engels") is taken off
