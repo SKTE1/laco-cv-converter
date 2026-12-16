@@ -50,6 +50,12 @@ Storage: localStorage `lacoCvDraft` (the CV) and `lacoCvSettings`; IndexedDB `la
   indented -2) and keeps the strongest. Too many: the weakest become projects of the position above. Too few: short
   non-bullet lines in the text with dates, a job word or bold start new positions. Still off: a toast says so.
 
+**Certificates**
+- `splitCert` splits one line, in this order: the code (a labelled ID like "Credential ID: …", else an exam code such as
+  PL-300, CLF-C02, 1Z0-071), then the first date (when it was obtained), then the rest is the name without brackets,
+  colons, labels ("Issued", "Behaald", "Expires") and loose dividers. Used when reading a CV and when text is added to a
+  certificate field (Add fills name, code and year at once; text without a code or date added to Code or Year goes in as it is).
+
 **Fine-tune reading of LACO PowerPoints**
 - The timeline is the backbone. Grey rows are employers (colour is used only when rows vary); white rows are positions.
   An empty Organisation with a name under Project means that name is the client. "Internal" is never a client.
