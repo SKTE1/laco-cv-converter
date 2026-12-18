@@ -1625,7 +1625,7 @@ const headOf=(t,styled)=>{const n=norm(t);if(n.length>40)return null;for(const [
  // a styled short line that starts with a known heading word: "Skills & tools", "Talen en niveaus"
  if(styled&&n.split(' ').length<=4&&!/\d/.test(n))for(const k of ['soft','hard','languages','education','certificates','experience','summary','stop'])if(HEADN[k].some(w=>n.startsWith(w+' ')||n.startsWith(w+'&')))return k;
  return null};
-const LEVELS=/(native|moedertaal|mother tongue|langue maternelle|fluent|vloeiend|courant|professional|good|goed|basic|basis|elementary|intermediate|advanced|bilingual|[ABC][12])/i;
+const LEVELS=/(native|moedertaal|mother tongue|langue maternelle|fluent|vloeiend|courant|professional|good|goed|basic|basis|elementary|intermediate|improving|advanced|bilingual|[ABC][12])/i;
 // skills: a category label before a list goes ("Programming languages: Python, SQL", "BI tools: Power BI, Tableau"),
 // also several on one line and a label alone on its line. A label before one item stays ("OS: Windows").
 const SKILL_LABEL=/(^|[\s|;•·])([\p{L}][\p{L}\d&\/+#.\- ]{0,34}?)\s*:\s*/gu;
@@ -1633,7 +1633,7 @@ function stripSkillLabels(line){const t=cleanLine(String(line||'')).trim(),hits=
  const segs=[];let at=0,lab=null;for(const m of hits){const st=m.index+m[1].length;segs.push({lab,text:t.slice(at,st)});lab=m[2].trim();at=m.index+m[0].length}segs.push({lab,text:t.slice(at)});
  return segs.map(g=>{const x=g.text.trim().replace(/[\s|;•·]+$/,'');if(!g.lab)return x;if(!x||/[,;]/.test(x)||DIV_RE.test(x)||/\s{3,}/.test(x))return x;return g.lab+': '+x}).filter(Boolean).join(', ')}
 // knowledge levels in brackets go: "Python (advanced)", "SQL (4/5)", "Excel [expert]", "dbt (80%)", "Spark (3 years)"
-const LEVEL_W='(?:basic|basis|beginner|beginnend|elementary|novice|intermediate|gemiddeld|medior|advanced|gevorderd|expert|proficient|professional|good|very good|goed|zeer goed|excellent|uitstekend|strong|sterk|fluent|native|working knowledge|basic knowledge|notions|d[ée]butant|interm[ée]diaire|avanc[ée]|courant|ma[iî]trise|junior|senior|master|level \\d+|niveau \\d+)';
+const LEVEL_W='(?:basic|basis|beginner|beginnend|elementary|novice|intermediate|improving|gemiddeld|medior|advanced|gevorderd|expert|proficient|professional|good|very good|goed|zeer goed|excellent|uitstekend|strong|sterk|fluent|native|working knowledge|basic knowledge|notions|d[ée]butant|interm[ée]diaire|avanc[ée]|courant|ma[iî]trise|junior|senior|master|level \\d+|niveau \\d+)';
 const LEVEL_IN=new RegExp(`^\\s*(?:${LEVEL_W}(?:\\s*[-–/,]\\s*${LEVEL_W})*|\\d+(?:[.,]\\d+)?\\s*(?:\\/\\s*\\d+|%|\\+?\\s*(?:years?|yrs?|jaar|jaren|ans?))|[★☆●○◉◯■□✓✔⭐]+)\\s*$`,'i');
 const stripLevel=it=>it.replace(/\s*[(\[]([^()\[\]]*)[)\]]/g,(m,x)=>LEVEL_IN.test(x)?'':m).trim();
 function skillItems(line){return splitItems(stripLevel(stripSkillLabels(line))).map(stripLevel).filter(x=>x.length>1)}
