@@ -51,7 +51,6 @@ and Pages on a private repository needs a paid GitHub plan. CVs are still never 
 | `tools/make_freelance_template.py` | Rebuilds the freelance template from the LACO template plus the layouts of a freelance CV (layouts only; pass the CV's path, never commit it) |
 | `tools/restyle_halden.py` | Rebuilds the Halden sample template |
 | `generate_cv.py` | A Python version of the generator, from an earlier stage. See "Known gaps" in `CLAUDE.md` |
-| `tests/` | Browser tests (Playwright) with fictional CVs only |
 
 ## Build
 
@@ -60,36 +59,6 @@ python3 build.py
 ```
 
 Python 3.10 or later, standard library only.
-
-## Test
-
-```
-pip install playwright
-python3 -m playwright install chromium
-python3 build.py
-python3 tests/run_all.py
-```
-
-The tests open the built file in a headless browser and check:
-
-- `test_intake_marking.py`: intake with marking reads the right name, positions and languages, and leaves unmarked parts empty.
-- `test_names.py`: a marked name is used exactly, for six name layouts.
-- `test_roundtrip.py`: exporting a full CV and opening it again in fine-tune gives back exactly the same CV.
-- `test_select_box.py`: dragging a box in fine-tune adds several pieces of text at once, in reading order.
-- `test_timeline_solo.py`: an employer with one position shows only its grey row, and such a PowerPoint reads back.
-- `test_summary.py`: a summary in the first person is rewritten in the third person (English and Dutch).
-- `test_skills.py`: category labels before a list of skills and knowledge levels in brackets are left out.
-- `test_combined.py`: a project in the combined layout has one field for its text and its bullets.
-- `test_certificates.py`: a certificate line is split into code, date and name, both when a CV is read and when text is added to a certificate field.
-- `test_position_count.py`: with a number of positions given while marking, a marked block is split into exactly that many positions.
-
-Without internet (or where cdn.jsdelivr.net is blocked), point `LIBS_DIR` at a `node_modules` folder that holds
-the same versions the tool loads:
-
-```
-mkdir -p /tmp/libs && cd /tmp/libs && npm init -y && npm i jszip@3.10.1 pdfjs-dist@6.2.108
-LIBS_DIR=/tmp/libs/node_modules python3 tests/run_all.py
-```
 
 The build is byte-identical on the same machine. A different zlib version can compress the inlined freelance
 template differently, so `dist/cv_builder.html` may change after a rebuild elsewhere even when the source did not.
@@ -101,8 +70,7 @@ template differently, so `dist/cv_builder.html` may change after a rebuild elsew
 
 ## Privacy
 
-Never put real CVs, photos or personal data in this repository, in tests or in commit messages.
-The fixtures are fictional: Lotte Verbeke, Sam Peeters, Noor De Smet and the people in `tests/fixtures/names/`.
+Never put real CVs, photos or personal data in this repository or in commit messages.
 `examples/` is ignored by git for local, private test files.
 
 ## Roadmap

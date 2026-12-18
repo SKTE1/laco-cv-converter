@@ -6,15 +6,14 @@ older LACO PowerPoint into a LACO-template CV named `ACHTERNAAM Voornaam.pptx`. 
 hold personal data, so everything runs in the browser. See `README.md` for the user-facing picture.
 
 ## Hard rules
-- **No personal data, ever.** Never add real CVs, photos, names or CV text to the repo, tests, fixtures,
-  commit messages or screenshots. Test only with the fictional people in `tests/fixtures/`. If a user shares a
-  real CV to debug, read it locally, fix the rule, then delete it; reproduce the case with a fictional fixture.
+- **No personal data, ever.** Never add real CVs, photos, names or CV text to the repo,
+  commit messages or screenshots. Use made-up people when you try something. If a user shares a
+  real CV to debug, read it locally, fix the rule, then delete it.
 - **No AI and no network for CV data.** Don't add calls to LLMs, APIs or upload endpoints. The only network
   use is loading JSZip and pdf.js from cdn.jsdelivr.net (`LIBS` in the source).
 - Edit `src/cv_builder.src.html`, then run `python3 build.py`. Never edit `dist/cv_builder.html` by hand.
   The build is deterministic: the same source gives a byte-identical file.
-- After a change, run `python3 tests/run_all.py`. Add a test with a fictional fixture for each fix to reading
-  or round-tripping.
+- There is no test suite (removed on request). Check a change by opening `dist/cv_builder.html` in a browser.
 - Commit each finished change with a short message saying what changed for the user.
 - Add each change that reaches users to `CHANGELOG.md` under a new version heading (`## 1.4.0 (yyyy-mm-dd)`). `build.py`
   puts the newest version and the whole list in Settings (Version, What changed).
@@ -50,7 +49,8 @@ Storage: localStorage `lacoCvDraft` (the CV) and `lacoCvSettings`; IndexedDB `la
 - Optional position count (`MK.count`, the field on the Positions step): when the date lines give another number, `fitCount`
   scores every possible start (own dates +2, two header lines +2, job word +1, bold +1, a "Project:"/"Client:" label -3,
   indented -2) and keeps the strongest. Too many: the weakest become projects of the position above. Too few: short
-  non-bullet lines in the text with dates, a job word or bold start new positions. Still off: a toast says so.
+  non-bullet lines in the text with dates, a job word or bold start new positions; a bullet does too when it has dates
+  (on it, with a job word or bold, or on the line under it). Still off: a toast says so.
 
 **Summary**
 - Written in the third person. `thirdPerson(text, 'he'|'she')` rewrites "I am … my" (EN) and "Ik ben … mijn" (NL) with rules:

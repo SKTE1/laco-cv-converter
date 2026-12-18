@@ -1366,7 +1366,7 @@ function record(){const now=JSON.stringify(S);if(lastSnap===null){lastSnap=now;r
  if(!(key&&key===lastKey&&t-lastT<1500&&HIST.length)){HIST.push(lastSnap);if(HIST.length>200)HIST.shift()}
  FUT=[];lastSnap=now;lastT=t;lastKey=key}
 function toast(m){let el=$('#toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');document.body.append(el)}
- el.textContent=m;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1400)}
+ el.textContent=m;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),Math.max(1400,m.length*55))}
 function stepTo(from,to,label){if(!from.length){toast(label=='Undone'?'Nothing to undo':'Nothing to redo');return}
  to.push(JSON.stringify(S));S=JSON.parse(from.pop());lastSnap=JSON.stringify(S);lastKey='';isSample=false;
  if(UI.reg?.startsWith('pos:')&&!S.positions[+UI.reg.slice(4)])UI.reg=null;
@@ -1823,11 +1823,13 @@ function fitCount(entries,want,per){want=+want||0;const live=()=>entries.filter(
    if(!into.per&&e.per)into.per=e.per;else if(into.per&&e.per&&ykey(e.per.end||'')>ykey(into.per.end||''))into.per={...into.per,end:e.per.end};
    (into.more=into.more||[]).push({name,text:e.text});e.hdr=[];e.text=[]}
   return}
- const cand=[];L.forEach((e,k)=>e.text.forEach((b,j)=>{if(b.bullet||j==0&&!e.hdr.length)return;const t=b.t,w=t.split(/\s+/).length;if(w>12||/[.;]$/.test(t))return;
-  const d=per(t),nx=e.text[j+1],s=(d?2:0)+(nx&&!d&&per(cleanLine(nx.t).trim())?2:0)+(ROLE_RE.test(t)?1:0)+(b.bold?1:0);if(s>=1)cand.push({e,j,s,d})}));
+ // a bullet can start a position too ("• Data Engineer, Acme (2019 - 2021)"), but only with dates on it or on the line under it
+ const cand=[];L.forEach((e,k)=>e.text.forEach((b,j)=>{if(j==0&&!e.hdr.length)return;const t=b.t.replace(/^[\-–•*▪●]\s*/,''),w=t.split(/\s+/).length,d=per(t);if(w>(d?16:12)||/[.;]$/.test(t))return;
+  const nx=e.text[j+1],dn=nx&&!d&&per(cleanLine(nx.t).trim().replace(/^[\-–•*▪●]\s*/,'')),s=(d?2:0)+(dn?2:0)+(ROLE_RE.test(t)?1:0)+(b.bold?1:0);
+  if(b.bullet?(dn&&s>=2)||(d&&s>=3):s>=1)cand.push({e,j,s:s-(b.bullet?1:0),d,dn})}));
  cand.sort((a,b)=>b.s-a.s).splice(want-L.length);
  for(const c of cand.sort((a,b)=>entries.indexOf(b.e)-entries.indexOf(a.e)||b.j-a.j)){const e=c.e,rest=e.text.splice(c.j),first=rest.shift();
-  const n={hdr:[],text:rest,per:null,p0:first};if(c.d){n.per=c.d;const r=first.t.replace(c.d.hit,'').replace(/^[\s|,·\-–]+|[\s|,·\-–]+$/g,'');if(r)n.hdr.push(r)}else n.hdr.push(first.t);
+  first.t=first.t.replace(/^[\-–•*▪●]\s*/,'');const n={hdr:[],text:rest,per:null,p0:first};if(c.d){n.per=c.d;const r=first.t.replace(c.d.hit,'').replace(/\s*[\[(]\s*[\])]/g,'').replace(/^[\s|,·\-–]+|[\s|,·\-–]+$/g,'');if(r)n.hdr.push(r)}else{n.hdr.push(first.t);if(c.dn&&rest.length){n.per=c.dn;const r=cleanLine(rest.shift().t).replace(/^[\-–•*▪●]\s*/,'').replace(c.dn.hit,'').replace(/^[\s|,·\-–]+|[\s|,·\-–]+$/g,'');if(r)n.hdr.push(r)}}
   entries.splice(entries.indexOf(e)+1,0,n)}}
 const ykey=d=>d=='Present'?999999:(m=>m?+m[2]*100+(+m[1]||0):0)(String(d||'').match(/^(?:(\d{1,2})\/)?((?:19|20)\d\d)$/));
 
@@ -2647,7 +2649,7 @@ $('#ikPages').addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.p
   if(e.key=='+'||e.key=='=')ikZoom(IK.z*1.25);else if(e.key=='-'||e.key=='_')ikZoom(IK.z/1.25);else if(e.key=='0')ikZoom(1)})})();
 function ikClose(addAll){$('#pages').style.width='';IK.z=1;if(IK.home){IK.home.pages.insertBefore($('#pages'),IK.home.pagesNext);IK.home.bar.insertBefore($('#markbar'),IK.home.barNext);IK.home=null}
  $('#ik').hidden=true;toggleDrawer(true);$('#origwrap').open=true;renderMarkbar();paintMarks();requestAnimationFrame(fitPages);
- if(addAll){const b=$('#found [data-sg="everything"]');if(b){b.click();if(b.isConnected&&b.dataset.armed)toast('This CV already has content: click Add everything again to replace it with what you marked.');else toast('Added what you marked. Click any part of a slide to check it.')}}}
+ if(addAll){const b=$('#found [data-sg="everything"]');if(b){b.click();if(b.isConnected&&b.dataset.armed)toast('This CV already has content: click Add everything again to replace it with what you marked.');else toast(found?.countMsg?'Added what you marked. '+found.countMsg:'Added what you marked. Click any part of a slide to check it.')}}}
 $('#ikFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';ikFile(f)});
 $('#ikDrop').addEventListener('dragover',e=>{e.preventDefault();e.currentTarget.classList.add('over')});
 $('#ikDrop').addEventListener('dragleave',e=>e.currentTarget.classList.remove('over'));
@@ -2705,7 +2707,7 @@ $('#markbar').addEventListener('click',e=>{const b=e.target.closest('[data-mk]')
  pages.addEventListener('pointerup',end);pages.addEventListener('pointercancel',end)})();
 // read the marked parts again, each with the rules for that part. Once anything is marked, only the marked parts are filled in:
 // a part that was skipped stays empty, so nothing found automatically sneaks onto the slides
-function applyMarks(){if(!found)return;const auto=found.auto||found.s;found.auto=auto;const ix=Object.keys(MK.marks).map(Number).sort((a,b)=>a-b);
+function applyMarks(){if(!found)return;found.countMsg="";const auto=found.auto||found.s;found.auto=auto;const ix=Object.keys(MK.marks).map(Number).sort((a,b)=>a-b);
  if(!ix.length){found.s=auto;renderFound();renderMarkbar();update();return}
  const part=k=>markedOf(k).map(i=>({...CVP[i],page:1,col:0,t:i===markedOf(k).first?markedOf(k).firstT:CVP[i].t}));const syn=[];
  const nm=part('name');if(nm.length)syn.push({...nm[0],sz:40,bold:true});
@@ -2722,7 +2724,7 @@ function applyMarks(){if(!found)return;const auto=found.auto||found.s;found.auto
  if(has('hard')){s.hard=m.hard;s.soft=m.soft}
  for(const k of ['languages','education','certificates'])if(has(k))s[k]=m[k];
  if(has('experience')){const r=markedPositions(part('experience'),MK.count);
-  if(MK.count&&r.positions.length&&r.positions.length!=MK.count)toast(`Found ${r.positions.length} position${r.positions.length==1?'':'s'}, not ${MK.count}: check the timeline`);const use=r.positions.length?r:m;s.employers=use.employers;s.positions=use.positions}
+  found.countMsg=MK.count&&r.positions.length&&r.positions.length!=MK.count?`The tool could split the positions into ${r.positions.length}, not ${MK.count}. Check the timeline.`:'';if(found.countMsg)toast(found.countMsg);const use=r.positions.length?r:m;s.employers=use.employers;s.positions=use.positions}
  found.s=s;renderFound();renderMarkbar();update()}
 // people often mark the heading too ("LANGUAGES", "Werkervaring", "Compétences :"): the first marked paragraph of each part
 // is dropped when it is only a heading, and a heading in front of its text ("Talen: Nederlands, Engels") is taken off
