@@ -45,7 +45,10 @@ Storage: localStorage `lacoCvDraft` (the CV) and `lacoCvSettings`; IndexedDB `la
 - The marked name is used as marked. Only a label ("Name:"), text after `| • , ;` and contact details are cut off.
   One line: capitals mark the surname, else the surname starts at the first particle (van, de, den…), else after the
   first word. Lower-case particles stay lower case. A heading word marked as the first line is dropped (`HEAD_WORDS`).
-- Multiple educations from one marked block; positions split on date lines; the job-word list (`ROLE_RE`) decides the role line.
+- Multiple educations from one marked block; positions split on date lines. A header on one line in two parts keeps its order:
+  "Role at/bij/chez/@ Company" always, "Role, Company" / "Role - Company" / "Role | Company" unless only the second part has a
+  job word (`ROLE_RE`). Headers on separate lines: the job-word list decides. Text in brackets is never split.
+- A full stop after an abbreviation (`ABBR_END`: N.V., Ltd., BV.) does not make a line a sentence (`endsStop`).
 - Optional position count (`MK.count`, the field on the Positions step): when the date lines give another number, `fitCount`
   scores every possible start (own dates +2, two header lines +2, job word +1, bold +1, a "Project:"/"Client:" label -3,
   indented -2) and keeps the strongest. Too many: the weakest become projects of the position above. Too few: short
@@ -54,9 +57,9 @@ Storage: localStorage `lacoCvDraft` (the CV) and `lacoCvSettings`; IndexedDB `la
 
 **Summary**
 - Written in the third person. `thirdPerson(text, 'he'|'she')` rewrites "I am … my" (EN) and "Ik ben … mijn" (NL) with rules:
-  pronouns, "I am/have/do", the verb right after "I" (+s), Dutch verb order ("heb ik" -> "heeft hij"). Intake applies it when it
-  fills the summary; the He/She buttons in the summary editor apply it again (`swapPronoun` switches he and she). The choice is
-  `profile.pronoun` (default he).
+  pronouns, "I am/have/do", the verb right after "I" (+s), Dutch verb order ("heb ik" -> "heeft hij"). Only the He/She switch
+  under the summary field applies it (intake keeps the summary as written); `swapPronoun` switches he and she. The choice is
+  `profile.pronoun` (unset until clicked, so neither is shown as on).
 
 **Skills**
 - `skillItems` (reading a CV, and Add into a skills field): a label before a list goes (`stripSkillLabels`: "BI tools: Power BI,
