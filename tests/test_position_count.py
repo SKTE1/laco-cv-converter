@@ -48,6 +48,19 @@ with tool() as pg:
       return r.positions.map(p => [r.employers.find(e => e.id == p.employer).organisation, p.role, p.start, p.end])}""")
     check(got == [['Lindegroen Labs', 'Data Researcher', '08/2018', '09/2019'], ['Acme Labs', 'Data Scientist', '10/2019', 'Present']],
           f'"Role, Company (01/08/2018 – 01/09/2019)" starts a position ({got})')
+    # many such lines, each with one short sentence under it (with or without a full stop)
+    jobs = [['Data Researcher', 'Lindegroen Labs', '01/08/2018', '01/09/2019', 'Analysed plant genomes in Python.'],
+            ['Data Scientist', 'Acme Labs', '01/10/2019', '31/12/2020', 'Built churn models for retail clients'],
+            ['BI Developer', 'Tulip Retail', '01/01/2021', '30/06/2021', 'Dashboards in Power BI.'],
+            ['Data Engineer', 'Riverbank Logistics', '01/07/2021', 'present', 'Pipelines in Azure Data Factory for the planning team.']]
+    got = pg.evaluate("""J => {const ps = []; for (const [r, c, a, b, s] of J) {ps.push({t: `${r}, ${c} (${a} – ${b})`, page: 1, col: 0, x: 0, ind: 0}); ps.push({t: s, page: 1, col: 0, x: 0, ind: 0})}
+      const r = markedPositions(ps, 0); return r.positions.map(p => [r.employers.find(e => e.id == p.employer).organisation, p.role, p.projects[0].description])}""", jobs)
+    check(got == [[j[1], j[0], j[4]] for j in jobs], f'a short sentence under each header is its text ({got})')
+    # "Company, City | dates" with the role on the next line: the role is still header
+    got = pg.evaluate("""() => {const L = t => ({t, page: 1, col: 0, x: 0, ind: 0});
+      const r = markedPositions([L('Acme Labs, Gent | 2019 - 2021'), L('Data Scientist'), L('Built churn models for retail clients.')], 0);
+      return r.positions.map(p => [r.employers.find(e => e.id == p.employer).organisation, p.role])}""")
+    check(len(got) == 1 and got[0][1] == 'Data Scientist' and got[0][0].startswith('Acme Labs'), f'a role line under "Company, City | dates" stays the role ({got})')
     errors += pg.errors
 check(not errors, f'no page errors {errors}')
 done()

@@ -1772,7 +1772,9 @@ function positionsFromPdf(ps){const employers=[],positions=[];
 // positions the user marked as one block: split it into entries and read each entry's header lines (period, organisation, role)
 // and its text, whatever the order of the header lines. "Role (Consultant at TMC)" means the employer is TMC and the organisation is the client.
 function markedPositions(ps,want){const ONLY=new RegExp('^\\s*(?:'+PERIOD_RE.source+'|'+DATE_W+')\\s*$','i'),employers=[],positions=[],entries=[];let cur=null;
- const isText=p=>{const t=cleanLine(p.t);return p.bullet||t.length>95||(/[.!?]$/.test(t)&&t.split(' ').length>9)};
+ const isText=p=>{const t=cleanLine(p.t);return p.bullet||t.length>95||(/[.!?]$/.test(t)&&t.split(' ').length>=4)};
+ // once an entry has its dates and a header with two parts ("Role, Company"), a short line under it is its text, not more header
+ const hdrFull=c=>c.per&&c.hdr.flatMap(h=>h.split(/\s+(?:[|@–—-]|at|bij|chez)\s+|\s*[,|]\s*/i)).filter(x=>x.trim()).length>=2;
  const per=t=>{const m=t.match(PERIOD_RE)||(ONLY.test(t)?[t.trim()]:null);if(!m)return null;
   const parts=m[0].replace(/^(since|sinds|depuis|vanaf|from|van|de|du)\s+/i,'').split(/\s*(?:[-–—~→>]|\bto\b|\btot\b|\buntil\b|\bà\b|\bau\b)\s*/i).filter(Boolean);
   return {hit:m[0],start:normDate(parts[0]||''),end:parts[1]?normDate(parts[1]):''}};
@@ -1782,7 +1784,8 @@ function markedPositions(ps,want){const ONLY=new RegExp('^\\s*(?:'+PERIOD_RE.sou
   if(LONE.test(cleanLine(a.t))&&m&&(b.bullet||/^\s*[-–—]/.test(b.t))){a.t=cleanLine(a.t).replace(/\s*[-–—]?\s*$/,'')+' - '+m[1];if(m[2].trim())Object.assign(b,{t:m[2].trim(),bullet:false});else{ps.splice(i+1,1)}}}
  for(const p of ps){const t=cleanLine(p.t).trim();if(!t||headOf(t,true)=='experience')continue;
   if(isText(p)){if(!cur){cur={hdr:[],text:[],per:null,p0:p};entries.push(cur)}cur.text.push({...p,t});continue}
-  const d=per(t);if(!cur||cur.text.length||(d&&cur.per)){cur={hdr:[],text:[],per:null,p0:p};entries.push(cur)}
+  const d=per(t);if(!d&&cur&&!cur.text.length&&hdrFull(cur)&&!(ROLE_RE.test(t)&&!cur.hdr.some(h=>ROLE_RE.test(h)))){cur.text.push({...p,t});continue}
+  if(!cur||cur.text.length||(d&&cur.per)){cur={hdr:[],text:[],per:null,p0:p};entries.push(cur)}
   if(d&&!cur.per){cur.per=d;const rest=t.replace(d.hit,'').replace(/\s*[\[(]\s*[\])]/g,'').replace(/^[\s|,·\-–]+|[\s|,·\-–]+$/g,'');if(rest)cur.hdr.push(rest)}else cur.hdr.push(t)}
  fitCount(entries,want,per);
  for(const e of entries){if(!e.hdr.length&&!e.text.length)continue;let hdr=[...e.hdr];
