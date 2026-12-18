@@ -76,6 +76,7 @@ The tests open the built file in a headless browser and check:
 - `test_names.py`: a marked name is used exactly, for six name layouts.
 - `test_roundtrip.py`: exporting a full CV and opening it again in fine-tune gives back exactly the same CV.
 - `test_select_box.py`: dragging a box in fine-tune adds several pieces of text at once, in reading order.
+- `test_certificates.py`: a certificate line is split into code, date and name, both when a CV is read and when text is added to a certificate field.
 - `test_position_count.py`: with a number of positions given while marking, a marked block is split into exactly that many positions.
 
 Without internet (or where cdn.jsdelivr.net is blocked), point `LIBS_DIR` at a `node_modules` folder that holds
