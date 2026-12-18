@@ -50,6 +50,18 @@ Storage: localStorage `lacoCvDraft` (the CV) and `lacoCvSettings`; IndexedDB `la
   indented -2) and keeps the strongest. Too many: the weakest become projects of the position above. Too few: short
   non-bullet lines in the text with dates, a job word or bold start new positions. Still off: a toast says so.
 
+**Summary**
+- Written in the third person. `thirdPerson(text, 'he'|'she')` rewrites "I am … my" (EN) and "Ik ben … mijn" (NL) with rules:
+  pronouns, "I am/have/do", the verb right after "I" (+s), Dutch verb order ("heb ik" -> "heeft hij"). Intake applies it when it
+  fills the summary; the He/She buttons in the summary editor apply it again (`swapPronoun` switches he and she). The choice is
+  `profile.pronoun` (default he).
+
+**Skills**
+- `skillItems` (reading a CV, and Add into a skills field): a label before a list goes (`stripSkillLabels`: "BI tools: Power BI,
+  Tableau" gives two skills, several labels on one line too, a label alone on its line gives nothing); a label before one item stays.
+- Knowledge levels in brackets go (`stripLevel`, `LEVEL_IN`): words like advanced/gevorderd/expert, 4/5, 80%, 3 years, stars.
+  Brackets with other content stay ("Azure (Data Factory, Synapse)").
+
 **Certificates**
 - `splitCert` splits one line, in this order: the code (a labelled ID like "Credential ID: …", else an exam code such as
   PL-300, CLF-C02, 1Z0-071), then the first date (when it was obtained), then the rest is the name without brackets,
@@ -69,11 +81,14 @@ Storage: localStorage `lacoCvDraft` (the CV) and `lacoCvSettings`; IndexedDB `la
 **Editing**
 - Positions on the timeline: white rows leave Organisation empty; a client position gets one row with the client under
   Project; an internal position gets a row per project. Up to 4 positions per slide, rows aligned.
+  An employer with one shown position on one row (a client, or one project) gets only its grey row, with that client or
+  project and the role (employer function first) in it.
 - Internal or Nothing positions take their role from the employer's function (one field for both).
 - Moving a position to another existing employer makes the old employer its client (unless it already had one) and removes
   the old employer if nothing is left under it. "New employer" never does this.
 - Hidden positions: `cards === false` (not on position slides) or `timeline === false`; a clickable crossed-out eye unhides them.
 - Combined layout: heading "Project & Responsibilities", longer text (`LIM.combined`), responsibilities always bullets.
+  The editor shows one field (`data-t="comb"`): text lines go to `description`, lines starting with - or • to `responsibilities`.
 - Capitals are fixed on the fly for roles, organisations, clients, languages and levels.
 
 ## Known gaps

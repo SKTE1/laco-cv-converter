@@ -920,8 +920,13 @@ function plan(){const W=[],sl=[],pr=S.profile;
   (sp?box(550863,2568654,bx[0],SUM[1],sp.length?sp.map(paraHtml).join(''):'<p class="hint0" style="font-size:12px;line-height:1.5">Summary: a few sentences on who they are, what they are strong in and how they work.</p>','',bx[3]>1?`column-count:${bx[3]};column-gap:${px(SUM_GAP)}px;column-fill:auto;height:${px(SUM[1])}px;`:'','summary'):'')+
   (kp?box(bx[1],2568654,bx[2],SK[1],skillCols(kp,bx[2]),'cols3',`height:${px(SK[1])}px`,'skills'):'')})}
  // timeline
- const rows=[];for(const [k,e] of ordered()){if(k=='employer')rows.push({k,c:[[period(e),'bold'],[e.organisation,'regular'],['','bold'],[e.function||'','bold']]});
+ const rows=[],solo=new Map();   // an employer with one position on one row: only the grey row, with that position's client or project and role in it
+ for(const e of S.employers){const kids=S.positions.filter(p=>p.employer==e.id&&p.timeline!==false);
+  if(hasRow(e)&&kids.length==1&&(kids[0].placement=='client'&&kids[0].client||kids[0].projects.length<=1))solo.set(kids[0],e)}
+ for(const [k,e] of ordered()){if(k=='employer'){const p=[...solo].find(x=>x[1]==e)?.[0];
+   rows.push({k,c:[[period(e),'bold'],[e.organisation,'regular'],[p?(p.placement=='client'&&p.client?p.client:p.projects[0]?.name||''):'','bold'],[e.function||p?.role||'','bold']]})}
   // white rows leave Organisation empty (the grey row above names the employer); a consultant at a client gets one row with the client under Project
+  else if(solo.has(e))continue;
   else if(e.timeline!==false){if(e.placement=='client'&&e.client)rows.push({k,c:[[period(e),'bold'],['','regular'],[e.client,'bold'],[e.role||'','bold']]});
    else for(const q of (e.projects.length?e.projects:[{name:''}]))rows.push({k,c:[[period(e),'bold'],['','regular'],[q.name,'bold'],[e.role||'','bold']]})}}
  rows.forEach(r=>r.h=rowH(r.c));
@@ -983,7 +988,7 @@ function panelHtml(r){const pr=S.profile;
  if(r=='photo'){const f=PFIT(),np=!!pr.noPhoto;const kind=cvKind();
   if(np)return kind+`<p class="hint">Freelance CVs have no photo: the photo frames stay empty on every slide.</p>`;
   return kind+`<div class="photo big">${pr.photo?`<div class="pfocus" id="pFocus" title="Drag the frame to choose what shows"><img alt="" src="${esc(photoShown())}" draggable="false"><div class="pcrop" style="${cropCss()}"></div></div>`:'<img alt="">'}<div><label class="btn pri" for="fPhoto">${pr.photo?'Change photo':'Choose photo'}</label><input type="file" id="fPhoto" accept="image/png,image/jpeg" hidden>${pr.photo?'<br><button class="btn del" data-a="nophoto">Remove photo</button>':''}</div></div>${pr.photo?`<div class="pzoom"><label for="pZoom">Zoom</label><input type="range" id="pZoom" min="1" max="3" step="0.05" value="${f.z}"><output id="pZoomV">${Math.round(f.z*100)}%</output><button class="btn ghost sm" data-a="pfitreset">Reset</button></div>`:''}<p class="hint">The same photo is used on every slide. ${pr.photo?'Drag the frame to choose what shows on the slides, or click where it should go. Zoom in to crop tighter.':'It is cropped to fit each frame.'}</p>`}
- if(r=='summary')return fld('Summary','summary',S.summary.join('\n\n'),{area:1,rows:12,t:'paras',help:'blank line between paragraphs'})+fitbar('summary');
+ if(r=='summary')return fld('Summary','summary',S.summary.join('\n\n'),{area:1,rows:12,t:'paras',help:'blank line between paragraphs'})+`<div class="f"><label>Third person</label><div class="mkb" style="margin:0">${['he','she'].map(x=>`<button class="btn sm ${(S.profile.pronoun||'he')==x?'pri':''}" data-a="third" data-i="${x}">${x=='he'?'He':'She'}</button>`).join('')}</div><p class="hint" style="margin-top:6px">Rewrites "I am … my" as "${(S.profile.pronoun||'he')=='he'?'He is … his':'She is … her'}". CVs read in intake get this automatically.</p></div>`+fitbar('summary');
  if(r=='skills'){const open=UI.sec||'hard';const body={
    hard:fld('Hard skills','skills.hard',S.skills.hard.join('\n'),{area:1,rows:12,t:'lines',help:'one per line, **key** = darker'}),
    soft:fld('Soft skills','skills.soft',S.skills.soft.join('\n'),{area:1,rows:8,t:'lines',help:'one per line'}),
@@ -1017,9 +1022,10 @@ function panelHtml(r){const pr=S.profile;
   <label class="chk"><input type="checkbox" data-k="${k}.cards" data-t="bool" ${p.cards!==false?'checked':''}> Show on the position slides</label>${p.cards===false?'<p class="hint">Only in the timeline. To edit it later: click the timeline, then this position in the list.</p>':''}
   ${p.projects.map((q,j)=>{const c=`${k}.projects.${j}`,open=(UI.proj??-1)==j;return `<section class="acc ${open?'open':''}"><button class="acch" data-a="proj" data-i="${j}" aria-expanded="${open}"><span>${esc(q.name)||'Project '+(j+1)}</span><em>${(q.responsibilities||[]).length} lines</em></button>${open?`<div class="accb">
    ${fld('Project name',c+'.name',q.name)}
-   <div class="f"><label>Layout</label><div class="seg2"><label><input type="radio" name="lay${j}" value="separate" data-k="${c}.layout" data-t="text" ${q.layout!='combined'?'checked':''}>Project, then Responsibilities</label><label><input type="radio" name="lay${j}" value="combined" data-k="${c}.layout" data-t="text" ${q.layout=='combined'?'checked':''}>Combined</label></div><p class="hint" style="margin-top:6px">${q.layout=='combined'?'One heading and a longer text: describe the project and the work in sentences. Responsibilities you add still show as bullets under it.':'A short project description, then the responsibilities as bullets.'}</p></div>
-   ${fld(q.layout=='combined'?'Project & responsibilities':'Description',c+'.description',q.description,{area:1,lim:q.layout=='combined'?LIM.combined:LIM.description,rows:q.layout=='combined'?8:4})}
-   ${fld('Responsibilities',c+'.responsibilities',(q.responsibilities||[]).join('\n'),{area:1,rows:5,t:'lines',help:'one per line'})}
+   <div class="f"><label>Layout</label><div class="seg2"><label><input type="radio" name="lay${j}" value="separate" data-k="${c}.layout" data-t="text" ${q.layout!='combined'?'checked':''}>Project, then Responsibilities</label><label><input type="radio" name="lay${j}" value="combined" data-k="${c}.layout" data-t="text" ${q.layout=='combined'?'checked':''}>Combined</label></div><p class="hint" style="margin-top:6px">${q.layout=='combined'?'One heading and one text: describe the project and the work in sentences. Start a line with - or • to make it a bullet.':'A short project description, then the responsibilities as bullets.'}</p></div>
+   ${q.layout=='combined'   // one field: the text, and any line that starts with "-" or "•" is a bullet (kept as responsibilities)
+     ?fld('Project & responsibilities',c+'.description',[q.description,...(q.responsibilities||[]).map(r=>'• '+r)].filter(Boolean).join('\n'),{area:1,lim:LIM.combined,rows:10,t:'comb'})
+     :fld('Description',c+'.description',q.description,{area:1,lim:LIM.description,rows:4})+fld('Responsibilities',c+'.responsibilities',(q.responsibilities||[]).join('\n'),{area:1,rows:5,t:'lines',help:'one per line'})}
    ${fld('Environment & tools',c+'.tools',(q.tools||[]).join(', '),{t:'csv',help:'comma separated'})}
    ${p.projects.length>1?`<button class="btn del" data-a="delproj" data-i="${j}">Remove this project</button>`:''}</div>`:''}</section>`}).join('')}
   <button class="btn sm" data-a="addproj">Add a project for this client</button>
@@ -1342,7 +1348,11 @@ const pEnd=()=>{if(!pDrag)return;pDrag=null;clearTimeout(pTimer);pLast=Date.now(
 panel.addEventListener('pointerup',pEnd);panel.addEventListener('pointercancel',pEnd);
 panel.addEventListener('input',e=>{if(e.target.id!='pZoom')return;const z=+e.target.value;S.profile.photoFit={...PFIT(),z};const o=$('#pZoomV');if(o)o.textContent=Math.round(z*100)+'%';placeCrop();restyleSoon()});
 panel.addEventListener('change',e=>{if(e.target.id=='pZoom'){clearTimeout(pTimer);pLast=Date.now();restylePhotos();isSample=false;update()}});
-panel.addEventListener('input',e=>{const el=e.target;if(!el.dataset.k||el.type=='radio'||el.type=='checkbox')return;setPath(el.dataset.k,parse(el));isSample=false;
+const COMB_B=/^\s*[-•*▪●–]\s*/;
+panel.addEventListener('input',e=>{const el=e.target;if(!el.dataset.k||el.type=='radio'||el.type=='checkbox')return;
+ if(el.dataset.t=='comb'){const base=el.dataset.k.replace(/\.description$/,''),L=el.value.split('\n');   // combined layout: text lines and bullet lines in one field
+  setPath(base+'.description',L.filter(l=>!COMB_B.test(l)).join(' ').replace(/\s+/g,' ').trim());setPath(base+'.responsibilities',L.filter(l=>COMB_B.test(l)).map(l=>l.replace(COMB_B,'').trim()).filter(Boolean))}
+ else setPath(el.dataset.k,parse(el));isSample=false;
  {const m=el.dataset.k.match(/^employers\.(\d+)\.organisation$/),id=m&&S.employers[+m[1]]?.id;if(id){const li=$(`#emPick li[data-v="${CSS.escape(id)}"] b`);if(li)li.textContent=el.value||'(unnamed)';const b=$('#emSel .pv b');if(b&&S.positions[+$('#emSel').dataset.pos]?.employer==id)b.textContent=el.value||'(unnamed)'}}
  if(el.dataset.lim){const i=el.closest('.f').querySelector('label i');i.textContent=`${el.value.length}/${el.dataset.lim}`;i.className=el.value.length>+el.dataset.lim?'over':''}
  clearTimeout(tmr);tmr=setTimeout(update,140)});
@@ -1391,6 +1401,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a=='proj'){UI.proj=UI.proj==+b.dataset.i?-1:+b.dataset.i;rerender();return}
  if(a=='del'){S[l].splice(+b.dataset.i,1);if(l=='positions'){UI.reg=null;renderPanel();update();return}}
  if(a=='delproj'){const p=S.positions[+UI.reg.slice(4)];p.projects.splice(+b.dataset.i,1);UI.proj=-1}
+ if(a=='third'){const to=b.dataset.i,was=S.profile.pronoun||'he';S.profile.pronoun=to;S.summary=S.summary.map(x=>{const y=thirdPerson(x,to);return was!=to?swapPronoun(y,to):y});isSample=false;rerender();toast(to=='she'?'Summary in the third person: she':'Summary in the third person: he');return}
  if(a=='addproj'){const p=S.positions[+UI.reg.slice(4)];p.projects.push(newProject());UI.proj=p.projects.length-1}
  if(a=='nophoto'){S.profile.photo='';delete S.profile.photoFit}
  if(a=='cvkind'){setKind(b.dataset.i);return}
@@ -1612,6 +1623,17 @@ const headOf=(t,styled)=>{const n=norm(t);if(n.length>40)return null;for(const [
  if(styled&&n.split(' ').length<=4&&!/\d/.test(n))for(const k of ['soft','hard','languages','education','certificates','experience','summary','stop'])if(HEADN[k].some(w=>n.startsWith(w+' ')||n.startsWith(w+'&')))return k;
  return null};
 const LEVELS=/(native|moedertaal|mother tongue|langue maternelle|fluent|vloeiend|courant|professional|good|goed|basic|basis|elementary|intermediate|advanced|bilingual|[ABC][12])/i;
+// skills: a category label before a list goes ("Programming languages: Python, SQL", "BI tools: Power BI, Tableau"),
+// also several on one line and a label alone on its line. A label before one item stays ("OS: Windows").
+const SKILL_LABEL=/(^|[\s|;•·])([\p{L}][\p{L}\d&\/+#.\- ]{0,34}?)\s*:\s*/gu;
+function stripSkillLabels(line){const t=cleanLine(String(line||'')).trim(),hits=[...t.matchAll(SKILL_LABEL)].filter(m=>m[2].trim().split(/\s+/).length<=4);if(!hits.length)return t;
+ const segs=[];let at=0,lab=null;for(const m of hits){const st=m.index+m[1].length;segs.push({lab,text:t.slice(at,st)});lab=m[2].trim();at=m.index+m[0].length}segs.push({lab,text:t.slice(at)});
+ return segs.map(g=>{const x=g.text.trim().replace(/[\s|;•·]+$/,'');if(!g.lab)return x;if(!x||/[,;]/.test(x)||DIV_RE.test(x)||/\s{3,}/.test(x))return x;return g.lab+': '+x}).filter(Boolean).join(', ')}
+// knowledge levels in brackets go: "Python (advanced)", "SQL (4/5)", "Excel [expert]", "dbt (80%)", "Spark (3 years)"
+const LEVEL_W='(?:basic|basis|beginner|beginnend|elementary|novice|intermediate|gemiddeld|medior|advanced|gevorderd|expert|proficient|professional|good|very good|goed|zeer goed|excellent|uitstekend|strong|sterk|fluent|native|working knowledge|basic knowledge|notions|d[ée]butant|interm[ée]diaire|avanc[ée]|courant|ma[iî]trise|junior|senior|master|level \\d+|niveau \\d+)';
+const LEVEL_IN=new RegExp(`^\\s*(?:${LEVEL_W}(?:\\s*[-–/,]\\s*${LEVEL_W})*|\\d+(?:[.,]\\d+)?\\s*(?:\\/\\s*\\d+|%|\\+?\\s*(?:years?|yrs?|jaar|jaren|ans?))|[★☆●○◉◯■□✓✔⭐]+)\\s*$`,'i');
+const stripLevel=it=>it.replace(/\s*[(\[]([^()\[\]]*)[)\]]/g,(m,x)=>LEVEL_IN.test(x)?'':m).trim();
+function skillItems(line){return splitItems(stripLevel(stripSkillLabels(line))).map(stripLevel).filter(x=>x.length>1)}
 function splitItems(line){let d=0;const prot=[...line].map(c=>{if(c=='(')d++;if(c==')')d=Math.max(0,d-1);return d&&c==','?'\u0001':c}).join('');
  return prot.split(new RegExp(`\\s*(?:[,;${DIV}]|${STAR}|_{2,}|(?:^|\\s)_(?=\\s|$))\\s*|\\s{3,}|\\s+[-–—]\\s+(?=[A-Z])`)).map(x=>x.replace(/\u0001/g,',')).map(x=>cleanLine(x).trim()).filter(x=>x.length>1&&x.length<=45)}
 async function readPdf(f){const lib=await loadPdfjs(),doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
@@ -1702,7 +1724,7 @@ function parasOf(lines){const out=[];
  return out.filter(p=>p.t)}
 /* ---------- PDF: work experience entries ---------- */
 const MON_W='(?:jan|feb|febr|mar|mrt|apr|may|mei|mai|jun|jul|aug|sep|sept|oct|okt|nov|dec|januari|februari|maart|april|juni|juli|augustus|september|oktober|november|december|january|february|march|june|july|august|october|janvier|f[ée]vrier|mars|avril|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)\\.?'
-const DATE_W=`(?:(?:${MON_W}\\s+)?(?:19|20)\\d{2}|\\d{1,2}\\s*[\\/.-]\\s*(?:19|20)\\d{2})`;
+const DATE_W=`(?:(?:${MON_W}\\s+)?(?:19|20)\\d{2}|(?:\\d{1,2}\\s*[\\/.-]\\s*)?\\d{1,2}\\s*[\\/.-]\\s*(?:19|20)\\d{2})`;   // 2018, Aug 2018, 08/2018, 01/08/2018
 const NOW_W="(?:present|heden|now|today|current|ongoing|lopend|vandaag|huidig|tot nu|aujourd['’]hui|actuel(?:lement)?|en cours|maintenant)";
 const PERIOD_RE=new RegExp(`(?:(?:since|sinds|depuis|vanaf|from|van|de|du)\\s+${DATE_W}|${DATE_W}\\s*(?:[-–—~→>]|to|tot|until|à|au|a)\\s*(?:${DATE_W}|${NOW_W}))`,'i');
 const ROLE_RE=/\b(engineer|developer|ontwikkelaar|d[ée]veloppeu[rs]e?|consultan[tf]e?|analyst|analist|analyste|architect|architecte|manager|lead|scientist|intern|internship|stagiai?re?|stage|trainee|specialist|sp[ée]cialiste|expert|officer|administrator|beheerder|medewerker|owner|director|directeur|head|chef|coordinator|co[öo]rdinator|coordinat(eur|rice)|ing[ée]nieur|programmer|programmeur|tester|designer|advisor|adviseur|teacher|docent|assistant|student|researcher|onderzoeker|freelance|founder|cto|ceo|cio|scrum master|steward|team ?lead(?:er)?|teamleider|bartender|opdiener|kelner|serveerster|waiter|waitress|barista|kok|cook|verkoper|verkoopster|vendeu(?:r|se)|accountant|auditor|controller|recruiter|operator|operateur|technician|technicien|technieker|monteur|supervisor|ploegbaas|magazijnier|chauffeur|driver|nurse|verpleegkundige|infirmi[eè]re?|leerkracht|leraar|instructor|trainer|formateur|coach|receptionist|onthaal|representative|freelancer|zelfstandige|co-?founder|oprichter|zaakvoerder|g[ée]rant|vrijwilliger|volunteer|jobstudent|bediende|employ[ée]e?|assistent|stagair|stagiair|intern(?:e)?|apprenti|leerling)\b/i;
@@ -1750,17 +1772,24 @@ function positionsFromPdf(ps){const employers=[],positions=[];
 // positions the user marked as one block: split it into entries and read each entry's header lines (period, organisation, role)
 // and its text, whatever the order of the header lines. "Role (Consultant at TMC)" means the employer is TMC and the organisation is the client.
 function markedPositions(ps,want){const ONLY=new RegExp('^\\s*(?:'+PERIOD_RE.source+'|'+DATE_W+')\\s*$','i'),employers=[],positions=[],entries=[];let cur=null;
- const isText=p=>{const t=cleanLine(p.t);return p.bullet||t.length>95||(/[.!?]$/.test(t)&&t.split(' ').length>9)};
+ const isText=p=>{const t=cleanLine(p.t);return p.bullet||t.length>95||(/[.!?]$/.test(t)&&t.split(' ').length>=4)};
+ // once an entry has its dates and a header with two parts ("Role, Company"), a short line under it is its text, not more header
+ const hdrFull=c=>c.per&&c.hdr.flatMap(h=>h.split(/\s+(?:[|@–—-]|at|bij|chez)\s+|\s*[,|]\s*/i)).filter(x=>x.trim()).length>=2;
  const per=t=>{const m=t.match(PERIOD_RE)||(ONLY.test(t)?[t.trim()]:null);if(!m)return null;
   const parts=m[0].replace(/^(since|sinds|depuis|vanaf|from|van|de|du)\s+/i,'').split(/\s*(?:[-–—~→>]|\bto\b|\btot\b|\buntil\b|\bà\b|\bau\b)\s*/i).filter(Boolean);
   return {hit:m[0],start:normDate(parts[0]||''),end:parts[1]?normDate(parts[1]):''}};
+ // a period over two lines: "03/2022" and then "– Present" (read as a bullet), maybe with more text after it on that line
+ const LONE=new RegExp('^\\s*'+DATE_W+'\\s*[-–—]?\\s*$','i'),ENDL=new RegExp('^\\s*[-–—]?\\s*('+DATE_W+'|'+NOW_W+')\\s*(?:\\|\\s*)?(.*)$','i');
+ ps=ps.map(p=>({...p}));for(let i=0;i+1<ps.length;i++){const a=ps[i],b=ps[i+1],m=cleanLine(b.t).match(ENDL);
+  if(LONE.test(cleanLine(a.t))&&m&&(b.bullet||/^\s*[-–—]/.test(b.t))){a.t=cleanLine(a.t).replace(/\s*[-–—]?\s*$/,'')+' - '+m[1];if(m[2].trim())Object.assign(b,{t:m[2].trim(),bullet:false});else{ps.splice(i+1,1)}}}
  for(const p of ps){const t=cleanLine(p.t).trim();if(!t||headOf(t,true)=='experience')continue;
   if(isText(p)){if(!cur){cur={hdr:[],text:[],per:null,p0:p};entries.push(cur)}cur.text.push({...p,t});continue}
-  const d=per(t);if(!cur||cur.text.length||(d&&cur.per)){cur={hdr:[],text:[],per:null,p0:p};entries.push(cur)}
+  const d=per(t);if(!d&&cur&&!cur.text.length&&hdrFull(cur)&&!(ROLE_RE.test(t)&&!cur.hdr.some(h=>ROLE_RE.test(h)))){cur.text.push({...p,t});continue}
+  if(!cur||cur.text.length||(d&&cur.per)){cur={hdr:[],text:[],per:null,p0:p};entries.push(cur)}
   if(d&&!cur.per){cur.per=d;const rest=t.replace(d.hit,'').replace(/\s*[\[(]\s*[\])]/g,'').replace(/^[\s|,·\-–]+|[\s|,·\-–]+$/g,'');if(rest)cur.hdr.push(rest)}else cur.hdr.push(t)}
  fitCount(entries,want,per);
  for(const e of entries){if(!e.hdr.length&&!e.text.length)continue;let hdr=[...e.hdr];
-  if(hdr.length==1){const sp=hdr[0].split(/\s+(?:[|@–—-]|at|bij|chez)\s+/i);if(sp.length==2)hdr=sp}
+  if(hdr.length==1){let sp=hdr[0].split(/\s+(?:[|@–—-]|at|bij|chez)\s+/i);if(sp.length!=2)sp=hdr[0].split(/\s*,\s*/);if(sp.length==2)hdr=sp}   // "Role - Company", "Role at Company", "Role, Company"
   let cl='';hdr=hdr.map(h=>h.replace(/\(\s*(?:client|klant|customer|opdrachtgever)\s*[:\-]?\s*([^()]+)\)/i,(_,x)=>{cl=x.trim();return ''}).replace(/\s*[-–|,]?\s*$/,'').trim()).filter(Boolean);
   let roleI=hdr.findIndex(h=>ROLE_RE.test(h));if(roleI<0)roleI=hdr.length>1?1:-1;
   let role=roleI>=0?hdr[roleI]:'',org=hdr.filter((_,i)=>i!=roleI)[0]||'',emp='',client='';
@@ -1792,7 +1821,7 @@ function fitCount(entries,want,per){want=+want||0;const live=()=>entries.filter(
    (into.more=into.more||[]).push({name,text:e.text});e.hdr=[];e.text=[]}
   return}
  const cand=[];L.forEach((e,k)=>e.text.forEach((b,j)=>{if(b.bullet||j==0&&!e.hdr.length)return;const t=b.t,w=t.split(/\s+/).length;if(w>12||/[.;]$/.test(t))return;
-  const d=per(t),s=(d?2:0)+(ROLE_RE.test(t)?1:0)+(b.bold?1:0);if(s>=1)cand.push({e,j,s,d})}));
+  const d=per(t),nx=e.text[j+1],s=(d?2:0)+(nx&&!d&&per(cleanLine(nx.t).trim())?2:0)+(ROLE_RE.test(t)?1:0)+(b.bold?1:0);if(s>=1)cand.push({e,j,s,d})}));
  cand.sort((a,b)=>b.s-a.s).splice(want-L.length);
  for(const c of cand.sort((a,b)=>entries.indexOf(b.e)-entries.indexOf(a.e)||b.j-a.j)){const e=c.e,rest=e.text.splice(c.j),first=rest.shift();
   const n={hdr:[],text:rest,per:null,p0:first};if(c.d){n.per=c.d;const r=first.t.replace(c.d.hit,'').replace(/^[\s|,·\-–]+|[\s|,·\-–]+$/g,'');if(r)n.hdr.push(r)}else n.hdr.push(first.t);
@@ -1826,6 +1855,36 @@ function splitCert(t){let x=cleanLine(String(t||'')).replace(/^[\-–*•▪●]
  const d=x.match(new RegExp(DATE_W,'i'));if(d)year=normDate(d[0]);
  const name=stripDates(x).replace(CERT_LABEL,' ').replace(/[()\[\]{}:]/g,' ').replace(/\s+([,;.])/g,'$1').replace(/\s*[|·•\/;,–—-]\s*(?=[|·•\/;,–—-]|$)/g,' ').replace(/^[\s|·•\/;,.–—-]+|[\s|·•\/;,–—-]+$/g,'').replace(/\s{2,}/g,' ').trim();
  return {name,code,year}}
+// a summary written as "I am … my …" rewritten in the third person ("He is … his …"), in English and Dutch.
+// Rules only (no AI): the pronouns, "I am/have/do" and the verb right after "I" (an adverb such as "also" may sit between).
+const TP={he:{s:'he',o:'him',p:'his',ps:'his',r:'himself',nl:'hij',nlo:'hem',nlp:'zijn'},she:{s:'she',o:'her',p:'her',ps:'hers',r:'herself',nl:'zij',nlo:'haar',nlp:'haar'}};
+const TP_ADV='also|always|often|usually|really|truly|recently|currently|now|still|particularly|especially|strongly|quickly|never|enjoy|love|like|thereby|further|easily|mostly|mainly|actively|genuinely|regularly';
+const TP_IRR={am:'is',have:'has',do:'does',go:'goes','was':'was',can:'can',could:'could',will:'will',would:'would',should:'should',may:'may',might:'might',must:'must',shall:'shall',did:'did',had:'had'};
+const TP_NL={ben:'is',heb:'heeft',kan:'kan',wil:'wil',zal:'zal',mag:'mag',moet:'moet',ga:'gaat',sta:'staat',doe:'doet',zie:'ziet',was:'was',had:'had',werd:'werd',word:'wordt',kon:'kon',wou:'wou',zou:'zou',ging:'ging',deed:'deed',hou:'houdt',houd:'houdt'};
+function conj3(v){const w=v.toLowerCase();if(TP_IRR[w]!=null)return keepCase(v,TP_IRR[w]);if(/(s|sh|ch|x|z|o)$/.test(w))return v+'es';if(/[^aeiou]y$/.test(w))return v.slice(0,-1)+'ies';return v+'s'}
+function conjNl(v){const w=v.toLowerCase();if(TP_NL[w])return keepCase(v,TP_NL[w]);if(/(t|te|de|en)$/.test(w))return v;return v+'t'}
+const NL_NOVERB=/^(graag|ook|al|nog|vooral|altijd|steeds|vaak|echt|zeker|niet|wel|nu|dan|daarbij|daarnaast|hierbij|zelf|eerst|meestal|soms|enorm|sterk|veel|heel|zeer)$/i,NL_CONJ=/^(en|maar|want|of|dat|omdat|als|toen|waar|die|wat|zodat|terwijl|hoewel|waarbij|waarin|wanneer|indien|zoals|tenzij|nadat|voordat|sinds)$/i;
+const keepCase=(from,to)=>/^[A-Z]/.test(from)?to[0].toUpperCase()+to.slice(1):to;
+function thirdPerson(t,pr){const P=TP[pr]||TP.he;let x=String(t||'');
+ // English
+ x=x.replace(/\bI['’]m\b/g,'I am').replace(/\bI['’]ve\b/g,'I have').replace(/\bI['’]ll\b/g,'I will').replace(/\bI['’]d\b/g,'I would')
+  .replace(/\bI do not\b/g,'I does not').replace(/\bI don['’]t\b/g,`I doesn't`).replace(/\bI am not\b/g,'I is not');
+ x=x.replace(new RegExp(`\\bI\\s+((?:(?:${TP_ADV})\\s+)?)([a-z]+)\\b(?!['’])`,'g'),(m,adv,v)=>{const a=adv.trim().split(/\s+/).filter(Boolean);
+  if(a.length&&/^(enjoy|love|like)$/.test(a[0]))return `I ${conj3(a[0])} ${v}`;if(/^(is|does)$/.test(v))return m;return `I ${adv}${conj3(v)}`});
+ x=x.replace(/\bmyself\b/gi,m=>keepCase(m,P.r)).replace(/\bmine\b/gi,m=>keepCase(m,P.ps)).replace(/\bmy\b/gi,m=>keepCase(m,P.p)).replace(/\bme\b/g,P.o).replace(/\bMe\b/g,keepCase('M',P.o));
+ x=x.replace(/(^|[.!?]\s+|\n)I\b/g,(m,a)=>a+keepCase('X',P.s)).replace(/(?<!\b[A-Z]{2,}\s)\bI\b(?!['’.])/g,P.s);   // not the I of "PSM I"
+ // Dutch
+ // "heb ik", "werkte ik", "werk ik": the verb before "ik" (not after en, dat, omdat …)
+ x=x.replace(/(^|[^\p{L}])(\p{L}+)\s+ik\b/gu,(m,a,v)=>NL_CONJ.test(v)||NL_NOVERB.test(v)?m:`${a}${conjNl(v)} ${P.nl}`);
+ // "Ik werk", "en ik begeleid": the verb after "ik" at the start of a sentence or after en/maar/want; elsewhere only "ik" changes
+ x=x.replace(/(^|[.!?;:]\s+|\n|\b(?:en|maar|want)\s+)([Ii]k)\s+(\p{L}+)/gu,(m,a,ik,v)=>`${a}${keepCase(ik,P.nl)} ${NL_NOVERB.test(v)?v:conjNl(v)}`)
+  .replace(/\bik\b/g,P.nl).replace(/\bIk\b/g,keepCase('X',P.nl))
+  .replace(/\b(mezelf|mijzelf)\b/gi,'zichzelf').replace(/\bmijn\b/g,P.nlp).replace(/\bMijn\b/g,keepCase('M',P.nlp)).replace(/\b(mij|me)\b(?=[\s.,;!?]|$)/g,P.nlo);
+ return x}
+// he <-> she in a summary that is already in the third person
+function swapPronoun(t,to){const she=to=='she';let x=String(t||'');
+ if(she)return x.replace(/\bhimself\b/gi,m=>keepCase(m,'herself')).replace(/\bhim\b/gi,m=>keepCase(m,'her')).replace(/\bhis\b/gi,m=>keepCase(m,'her')).replace(/\bhe\b/gi,m=>keepCase(m,'she')).replace(/\bhij\b/gi,m=>keepCase(m,'zij')).replace(/\bhem\b/gi,m=>keepCase(m,'haar')).replace(/\bzijn\b(?=\s+\p{L})/giu,m=>keepCase(m,'haar'));
+ return x.replace(/\bherself\b/gi,m=>keepCase(m,'himself')).replace(/\bher\b(?=\s+(?!and|or|to|in|at|on|with|for|of|by|as|from|the|a|an)\p{L})/giu,m=>keepCase(m,'his')).replace(/\bher\b/gi,m=>keepCase(m,'him')).replace(/\bhers\b/gi,m=>keepCase(m,'his')).replace(/\bshe\b/gi,m=>keepCase(m,'he')).replace(/\bzij\b/gi,m=>keepCase(m,'hij'))}
 function suggest(lines){const out={name:'',summary:'',hard:[],soft:[],languages:[],education:[],certificates:[],exp:[],employers:[],positions:[]};
  const p1=lines.filter(l=>l.page==1),big=[...p1].sort((a,b)=>b.sz-a.sz);
  const nm=big.find(l=>/^[\p{L}'’.\- ]{3,40}$/u.test(l.t)&&l.t.split(' ').length>=2&&l.t.split(' ').length<=4&&!headOf(l.t));
@@ -1839,7 +1898,7 @@ function suggest(lines){const out={name:'',summary:'',hard:[],soft:[],languages:
  const flush=()=>{if(!sec||sec=='stop'){buf=[];return}const T=buf.map(l=>cleanLine(l.t)).filter(Boolean);
   if(sec=='experience'){out.exp.push(...buf);buf=[];return}
   if(sec=='summary')out.summary=(out.summary?out.summary+'\n\n':'')+T.join('\n\n');
-  if(sec=='hard'||sec=='soft')for(const t0 of T){const t=t0.replace(/^[^:,]{2,28}:\s+(?=\S)/,'');for(const it of splitItems(t))if(!out[sec].some(x=>x.toLowerCase()==it.toLowerCase()))out[sec].push(it)}
+  if(sec=='hard'||sec=='soft')for(const t of T){for(const it of skillItems(t))if(!out[sec].some(x=>x.toLowerCase()==it.toLowerCase()))out[sec].push(it)}
   if(sec=='languages')for(const t of T)for(const it of t.split(/\s*[,;•·|]\s*/)){const m=it.match(/^([\p{L}]+)\s*[:\-–(]?\s*(.*?)\)?$/u);if(!m)continue;const lv=(m[2].match(LEVELS)||[''])[0];
    if(m[1].length>2&&m[1].length<20)out.languages.push({language:m[1][0].toUpperCase()+m[1].slice(1),level:lv?lv[0].toUpperCase()+lv.slice(1):''})}
   if(sec=='certificates')for(const t of T){const it=t.replace(/^[\-–*•▪●]+\s*/,'');
@@ -2436,7 +2495,7 @@ function parseBox(L){const out=[];const mk=()=>({name:'',description:'',responsi
  // "Project & responsibilities" with bullets is the usual layout: description first, then the bullets
  return out.filter((x,k)=>k==0||has(x)||x.name).map(x=>{x.description=x._d.join(' ').replace(/\s+/g,' ').trim();delete x._d;return x})}   // "Project & Responsibilities": the combined layout, its bullets stay bullets
 function mergeSug(out,sec,buf){const T=buf.map(l=>l.t);const o={};
- if(sec=='hard'||sec=='soft'){o[sec]=[...out[sec]];for(const t of T)for(const it of splitItems(t))if(!o[sec].some(x=>x.toLowerCase()==it.toLowerCase()))o[sec].push(it)}
+ if(sec=='hard'||sec=='soft'){o[sec]=[...out[sec]];for(const t of T)for(const it of skillItems(t))if(!o[sec].some(x=>x.toLowerCase()==it.toLowerCase()))o[sec].push(it)}
  else{const tmp=suggest(buf.map(l=>({page:1,t:l.t,sz:9})).length?[{page:1,t:({languages:'Languages',education:'Education',certificates:'Certificates'})[sec]||'x',sz:9},...buf.map(l=>({page:1,t:l.t,sz:9}))]:[]);
   if(tmp[sec])o[sec]=[...out[sec],...tmp[sec]]}
  return o}
@@ -2480,13 +2539,13 @@ $('#found').addEventListener('click',e=>{const b=e.target.closest('[data-sg]');i
   if(F.noPhoto)S.profile.noPhoto=true;else if(S.mode=='finetune'&&found.images?.[0]){const im=found.images[0];S.profile.photo=im.url;
    if(im.crop){const [l,t,r,b]=im.crop,vw=1-l-r,vh=1-t-b;if(vw>0&&vh>0&&(vw<1||vh<1))S.profile.photoFit={x:vw<1?+(l/(1-vw)).toFixed(3):.5,y:vh<1?+(t/(1-vh)).toFixed(3):.5,z:+(1/Math.max(vw,vh)).toFixed(3)}}}   // the photo and its framing from the slide
   if(F.first&&!S.profile.first&&!S.profile.last){S.profile.first=nameCase(F.first);S.profile.last=nameCase(F.last)}for(const x of ['role',...(S.mode=='intake'?[]:['tagline']),'headline'])if(F[x]&&!S.profile[x])S.profile[x]=F[x];
-  if(F.summary&&!S.summary.length)S.summary=F.summary.split(/\n\s*\n/);
+  if(F.summary&&!S.summary.length)S.summary=F.summary.split(/\n\s*\n/).map(x=>thirdPerson(x,S.profile.pronoun));
   for(const x of ['hard','soft'])for(const it of F[x])if(!S.skills[x].some(y=>y.toLowerCase()==it.toLowerCase()))S.skills[x].push(it);
   for(const x of F.languages)if(!S.languages.some(y=>y.language.toLowerCase()==x.language.toLowerCase()))S.languages.push({...x});
   for(const x of F.certificates)if(!S.certificates.some(y=>y.name==x.name))S.certificates.push({...x});
   for(const x of F.education)if(!S.education.some(y=>y.degree==x.degree))S.education.push({...x});sortEdu();
   if(F.positions?.length){const lacoEmpty=S.positions.length==0;if(lacoEmpty)S.employers=S.employers.filter(e=>e.organisation&&e.start);addPos(F.positions)}}
- if(k=='summary')S.summary=F.summary.split(/\n\s*\n/);
+ if(k=='summary')S.summary=F.summary.split(/\n\s*\n/).map(x=>thirdPerson(x,S.profile.pronoun));
  const again=!!b.dataset.again;
  if(k=='hard'||k=='soft')for(const x of pick(F[k]))if(again||!S.skills[k].some(y=>y.toLowerCase()==x.toLowerCase()))S.skills[k].push(x);
  if(k=='languages')for(const x of pick(F.languages))if(again||!S.languages.some(y=>y.language.toLowerCase()==x.language.toLowerCase()))S.languages.push({...x});
@@ -2798,8 +2857,11 @@ function addToField(f,t){const hint=$('#txthint'),d=f.dataset.t;
   if(pp&&(pp.start!==pp.end||pp.end=='Present')){for(const [k,v] of [['start',pp.start],['end',pp.end]]){const g=document.querySelector(`#panel [data-k="${CSS.escape(dm[1]+'.'+k)}"]`);if(g){g.value=normDate(v);g.dispatchEvent(new Event('input',{bubbles:true}))}}
    hint.classList.remove('err');hint.classList.add('ok');hint.textContent='Put the period in Start and End.';return}}
  if(/\.responsibilities$/.test(f.dataset.k))t=splitResp(t).join('\n');   // one per divider and per sentence
- if(/^skills\.(hard|soft)$/.test(f.dataset.k)&&(/[,;]/.test(t)||DIV_RE.test(t)||/\s{3,}/.test(t)))t=splitItems(t).join('\n');   // a list of skills: one per line
+ if(/^skills\.(hard|soft)$/.test(f.dataset.k)){const c=stripSkillLabels(t);if(/[,;]/.test(c)||DIV_RE.test(c)||/\s{3,}/.test(c))t=skillItems(c).join('\n');else if(c)t=stripLevel(c)}   // a list of skills: one per line
  if(f.tagName=='INPUT'&&d!='csv')f.value=isDatePath(f.dataset.k)?normDate(t):isNamePath(f.dataset.k)?nameCase(t):t;                       // one-line field: the line replaces it
+ else if(d=='comb'){const L=f.value.split('\n').filter(l=>l.trim()),bul=L.filter(l=>COMB_B.test(l)),txt=L.filter(l=>!COMB_B.test(l));   // combined: a list (or text after the bullets) becomes bullets, a sentence joins the text
+  const list=COMB_B.test(t)||MARK_RE.test(t)||/\n/.test(t.trim())||DIV_RE.test(t)||(bul.length&&COMB_B.test(L.at(-1)));
+  f.value=list?[...txt,...bul,...splitResp(t).map(x=>'• '+x)].join('\n'):[[...txt,t].join(' ').replace(/\s+/g,' ').trim(),...bul].join('\n')}
  else f.value=!f.value?t:d=='lines'?f.value.replace(/\n*$/,'')+'\n'+t:d=='csv'?f.value.replace(/,?\s*$/,'')+', '+t:f.value.replace(/\s*$/,'')+' '+t;
  f.dispatchEvent(new Event('input',{bubbles:true}));f.focus({preventScroll:true});f.scrollIntoView({block:'nearest'});
  const lbl=f.closest('.f')?.querySelector('label')?.childNodes[0]?.textContent?.trim()||'the field';
