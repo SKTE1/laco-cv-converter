@@ -4,6 +4,9 @@ The version shown in Settings comes from the first heading below (`build.py` rea
 Add a new heading at the top for every change that reaches users: the middle number for new behaviour,
 the last number for a fix.
 
+## 1.3.2 (2026-12-18)
+- Languages and skills: "improving" is read as a level ("French (improving)").
+
 ## 1.3.1 (2026-12-18)
 - Marking: with a number of positions, a bullet with a job title and dates can now start a position.
 - Marking: when the positions can't be split into the number you gave, the message now stays on screen long enough to read.
