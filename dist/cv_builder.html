@@ -920,8 +920,13 @@ function plan(){const W=[],sl=[],pr=S.profile;
   (sp?box(550863,2568654,bx[0],SUM[1],sp.length?sp.map(paraHtml).join(''):'<p class="hint0" style="font-size:12px;line-height:1.5">Summary: a few sentences on who they are, what they are strong in and how they work.</p>','',bx[3]>1?`column-count:${bx[3]};column-gap:${px(SUM_GAP)}px;column-fill:auto;height:${px(SUM[1])}px;`:'','summary'):'')+
   (kp?box(bx[1],2568654,bx[2],SK[1],skillCols(kp,bx[2]),'cols3',`height:${px(SK[1])}px`,'skills'):'')})}
  // timeline
- const rows=[];for(const [k,e] of ordered()){if(k=='employer')rows.push({k,c:[[period(e),'bold'],[e.organisation,'regular'],['','bold'],[e.function||'','bold']]});
+ const rows=[],solo=new Map();   // an employer with one position on one row: only the grey row, with that position's client or project and role in it
+ for(const e of S.employers){const kids=S.positions.filter(p=>p.employer==e.id&&p.timeline!==false);
+  if(hasRow(e)&&kids.length==1&&(kids[0].placement=='client'&&kids[0].client||kids[0].projects.length<=1))solo.set(kids[0],e)}
+ for(const [k,e] of ordered()){if(k=='employer'){const p=[...solo].find(x=>x[1]==e)?.[0];
+   rows.push({k,c:[[period(e),'bold'],[e.organisation,'regular'],[p?(p.placement=='client'&&p.client?p.client:p.projects[0]?.name||''):'','bold'],[e.function||p?.role||'','bold']]})}
   // white rows leave Organisation empty (the grey row above names the employer); a consultant at a client gets one row with the client under Project
+  else if(solo.has(e))continue;
   else if(e.timeline!==false){if(e.placement=='client'&&e.client)rows.push({k,c:[[period(e),'bold'],['','regular'],[e.client,'bold'],[e.role||'','bold']]});
    else for(const q of (e.projects.length?e.projects:[{name:''}]))rows.push({k,c:[[period(e),'bold'],['','regular'],[q.name,'bold'],[e.role||'','bold']]})}}
  rows.forEach(r=>r.h=rowH(r.c));

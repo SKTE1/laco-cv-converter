@@ -76,6 +76,7 @@ The tests open the built file in a headless browser and check:
 - `test_names.py`: a marked name is used exactly, for six name layouts.
 - `test_roundtrip.py`: exporting a full CV and opening it again in fine-tune gives back exactly the same CV.
 - `test_select_box.py`: dragging a box in fine-tune adds several pieces of text at once, in reading order.
+- `test_timeline_solo.py`: an employer with one position shows only its grey row, and such a PowerPoint reads back.
 - `test_summary.py`: a summary in the first person is rewritten in the third person (English and Dutch).
 - `test_skills.py`: category labels before a list of skills and knowledge levels in brackets are left out.
 - `test_combined.py`: a project in the combined layout has one field for its text and its bullets.

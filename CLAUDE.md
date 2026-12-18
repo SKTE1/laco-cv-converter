@@ -81,6 +81,8 @@ Storage: localStorage `lacoCvDraft` (the CV) and `lacoCvSettings`; IndexedDB `la
 **Editing**
 - Positions on the timeline: white rows leave Organisation empty; a client position gets one row with the client under
   Project; an internal position gets a row per project. Up to 4 positions per slide, rows aligned.
+  An employer with one shown position on one row (a client, or one project) gets only its grey row, with that client or
+  project and the role (employer function first) in it.
 - Internal or Nothing positions take their role from the employer's function (one field for both).
 - Moving a position to another existing employer makes the old employer its client (unless it already had one) and removes
   the old employer if nothing is left under it. "New employer" never does this.
