@@ -50,6 +50,10 @@ Storage: localStorage `lacoCvDraft` (the CV) and `lacoCvSettings`; IndexedDB `la
   indented -2) and keeps the strongest. Too many: the weakest become projects of the position above. Too few: short
   non-bullet lines in the text with dates, a job word or bold start new positions. Still off: a toast says so.
 
+**Skills**
+- `skillItems` (reading a CV, and Add into a skills field): a label before a list goes (`stripSkillLabels`: "BI tools: Power BI,
+  Tableau" gives two skills, several labels on one line too, a label alone on its line gives nothing); a label before one item stays.
+
 **Certificates**
 - `splitCert` splits one line, in this order: the code (a labelled ID like "Credential ID: …", else an exam code such as
   PL-300, CLF-C02, 1Z0-071), then the first date (when it was obtained), then the rest is the name without brackets,

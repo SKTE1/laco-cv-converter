@@ -1617,6 +1617,13 @@ const headOf=(t,styled)=>{const n=norm(t);if(n.length>40)return null;for(const [
  if(styled&&n.split(' ').length<=4&&!/\d/.test(n))for(const k of ['soft','hard','languages','education','certificates','experience','summary','stop'])if(HEADN[k].some(w=>n.startsWith(w+' ')||n.startsWith(w+'&')))return k;
  return null};
 const LEVELS=/(native|moedertaal|mother tongue|langue maternelle|fluent|vloeiend|courant|professional|good|goed|basic|basis|elementary|intermediate|advanced|bilingual|[ABC][12])/i;
+// skills: a category label before a list goes ("Programming languages: Python, SQL", "BI tools: Power BI, Tableau"),
+// also several on one line and a label alone on its line. A label before one item stays ("OS: Windows").
+const SKILL_LABEL=/(^|[\s|;•·])([\p{L}][\p{L}\d&\/+#.\- ]{0,34}?)\s*:\s*/gu;
+function stripSkillLabels(line){const t=cleanLine(String(line||'')).trim(),hits=[...t.matchAll(SKILL_LABEL)].filter(m=>m[2].trim().split(/\s+/).length<=4);if(!hits.length)return t;
+ const segs=[];let at=0,lab=null;for(const m of hits){const st=m.index+m[1].length;segs.push({lab,text:t.slice(at,st)});lab=m[2].trim();at=m.index+m[0].length}segs.push({lab,text:t.slice(at)});
+ return segs.map(g=>{const x=g.text.trim().replace(/[\s|;•·]+$/,'');if(!g.lab)return x;if(!x||/[,;]/.test(x)||DIV_RE.test(x)||/\s{3,}/.test(x))return x;return g.lab+': '+x}).filter(Boolean).join(', ')}
+function skillItems(line){return splitItems(stripSkillLabels(line))}
 function splitItems(line){let d=0;const prot=[...line].map(c=>{if(c=='(')d++;if(c==')')d=Math.max(0,d-1);return d&&c==','?'\u0001':c}).join('');
  return prot.split(new RegExp(`\\s*(?:[,;${DIV}]|${STAR}|_{2,}|(?:^|\\s)_(?=\\s|$))\\s*|\\s{3,}|\\s+[-–—]\\s+(?=[A-Z])`)).map(x=>x.replace(/\u0001/g,',')).map(x=>cleanLine(x).trim()).filter(x=>x.length>1&&x.length<=45)}
 async function readPdf(f){const lib=await loadPdfjs(),doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
@@ -1848,7 +1855,7 @@ function suggest(lines){const out={name:'',summary:'',hard:[],soft:[],languages:
  const flush=()=>{if(!sec||sec=='stop'){buf=[];return}const T=buf.map(l=>cleanLine(l.t)).filter(Boolean);
   if(sec=='experience'){out.exp.push(...buf);buf=[];return}
   if(sec=='summary')out.summary=(out.summary?out.summary+'\n\n':'')+T.join('\n\n');
-  if(sec=='hard'||sec=='soft')for(const t0 of T){const t=t0.replace(/^[^:,]{2,28}:\s+(?=\S)/,'');for(const it of splitItems(t))if(!out[sec].some(x=>x.toLowerCase()==it.toLowerCase()))out[sec].push(it)}
+  if(sec=='hard'||sec=='soft')for(const t of T){for(const it of skillItems(t))if(!out[sec].some(x=>x.toLowerCase()==it.toLowerCase()))out[sec].push(it)}
   if(sec=='languages')for(const t of T)for(const it of t.split(/\s*[,;•·|]\s*/)){const m=it.match(/^([\p{L}]+)\s*[:\-–(]?\s*(.*?)\)?$/u);if(!m)continue;const lv=(m[2].match(LEVELS)||[''])[0];
    if(m[1].length>2&&m[1].length<20)out.languages.push({language:m[1][0].toUpperCase()+m[1].slice(1),level:lv?lv[0].toUpperCase()+lv.slice(1):''})}
   if(sec=='certificates')for(const t of T){const it=t.replace(/^[\-–*•▪●]+\s*/,'');
@@ -2445,7 +2452,7 @@ function parseBox(L){const out=[];const mk=()=>({name:'',description:'',responsi
  // "Project & responsibilities" with bullets is the usual layout: description first, then the bullets
  return out.filter((x,k)=>k==0||has(x)||x.name).map(x=>{x.description=x._d.join(' ').replace(/\s+/g,' ').trim();delete x._d;return x})}   // "Project & Responsibilities": the combined layout, its bullets stay bullets
 function mergeSug(out,sec,buf){const T=buf.map(l=>l.t);const o={};
- if(sec=='hard'||sec=='soft'){o[sec]=[...out[sec]];for(const t of T)for(const it of splitItems(t))if(!o[sec].some(x=>x.toLowerCase()==it.toLowerCase()))o[sec].push(it)}
+ if(sec=='hard'||sec=='soft'){o[sec]=[...out[sec]];for(const t of T)for(const it of skillItems(t))if(!o[sec].some(x=>x.toLowerCase()==it.toLowerCase()))o[sec].push(it)}
  else{const tmp=suggest(buf.map(l=>({page:1,t:l.t,sz:9})).length?[{page:1,t:({languages:'Languages',education:'Education',certificates:'Certificates'})[sec]||'x',sz:9},...buf.map(l=>({page:1,t:l.t,sz:9}))]:[]);
   if(tmp[sec])o[sec]=[...out[sec],...tmp[sec]]}
  return o}
@@ -2807,7 +2814,7 @@ function addToField(f,t){const hint=$('#txthint'),d=f.dataset.t;
   if(pp&&(pp.start!==pp.end||pp.end=='Present')){for(const [k,v] of [['start',pp.start],['end',pp.end]]){const g=document.querySelector(`#panel [data-k="${CSS.escape(dm[1]+'.'+k)}"]`);if(g){g.value=normDate(v);g.dispatchEvent(new Event('input',{bubbles:true}))}}
    hint.classList.remove('err');hint.classList.add('ok');hint.textContent='Put the period in Start and End.';return}}
  if(/\.responsibilities$/.test(f.dataset.k))t=splitResp(t).join('\n');   // one per divider and per sentence
- if(/^skills\.(hard|soft)$/.test(f.dataset.k)&&(/[,;]/.test(t)||DIV_RE.test(t)||/\s{3,}/.test(t)))t=splitItems(t).join('\n');   // a list of skills: one per line
+ if(/^skills\.(hard|soft)$/.test(f.dataset.k)){const c=stripSkillLabels(t);if(/[,;]/.test(c)||DIV_RE.test(c)||/\s{3,}/.test(c))t=splitItems(c).join('\n');else if(c)t=c}   // a list of skills: one per line
  if(f.tagName=='INPUT'&&d!='csv')f.value=isDatePath(f.dataset.k)?normDate(t):isNamePath(f.dataset.k)?nameCase(t):t;                       // one-line field: the line replaces it
  else if(d=='comb'){const L=f.value.split('\n');f.value=[[...L.filter(l=>!COMB_B.test(l)),t].join(' ').replace(/\s+/g,' ').trim(),...L.filter(l=>COMB_B.test(l))].join('\n')}   // combined: text joins the text, above the bullets
  else f.value=!f.value?t:d=='lines'?f.value.replace(/\n*$/,'')+'\n'+t:d=='csv'?f.value.replace(/,?\s*$/,'')+', '+t:f.value.replace(/\s*$/,'')+' '+t;
