@@ -50,7 +50,8 @@ Storage: localStorage `lacoCvDraft` (the CV) and `lacoCvSettings`; IndexedDB `la
 - Optional position count (`MK.count`, the field on the Positions step): when the date lines give another number, `fitCount`
   scores every possible start (own dates +2, two header lines +2, job word +1, bold +1, a "Project:"/"Client:" label -3,
   indented -2) and keeps the strongest. Too many: the weakest become projects of the position above. Too few: short
-  non-bullet lines in the text with dates, a job word or bold start new positions. Still off: a toast says so.
+  non-bullet lines in the text with dates, a job word or bold start new positions; a bullet does too when it has dates
+  (on it, with a job word or bold, or on the line under it). Still off: a toast says so.
 
 **Summary**
 - Written in the third person. `thirdPerson(text, 'he'|'she')` rewrites "I am … my" (EN) and "Ik ben … mijn" (NL) with rules:

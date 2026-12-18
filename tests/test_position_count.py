@@ -61,6 +61,16 @@ with tool() as pg:
       const r = markedPositions([L('Acme Labs, Gent | 2019 - 2021'), L('Data Scientist'), L('Built churn models for retail clients.')], 0);
       return r.positions.map(p => [r.employers.find(e => e.id == p.employer).organisation, p.role])}""")
     check(len(got) == 1 and got[0][1] == 'Data Scientist' and got[0][0].startswith('Acme Labs'), f'a role line under "Company, City | dates" stays the role ({got})')
+    # the other positions written as bullets: only the count splits them off, and only bullets with dates
+    got = pg.evaluate("""want => {const L = (t, b) => ({t, bullet: !!b, page: 1, col: 0, x: b ? 10 : 0, ind: b ? 10 : 0});
+      const r = markedPositions([L('Data Engineer, Riverbank Logistics (2021 - present)'), L('Built pipelines in Azure', 1),
+        L('Migrated the warehouse in 2020', 1), L('BI Developer, Tulip Retail (2019 - 2021)', 1), L('Made dashboards in Power BI', 1),
+        L('Data Analyst - Greenfield Energy', 1), L('2017 - 2019', 1), L('Cleaned data in Excel', 1)], want);
+      return r.positions.map(p => [r.employers.find(e => e.id == p.employer).organisation, p.role, p.start, p.end, p.projects[0].responsibilities])}""", 3)
+    check(got == [['Riverbank Logistics', 'Data Engineer', '2021', 'Present', ['Built pipelines in Azure', 'Migrated the warehouse in 2020']],
+                  ['Tulip Retail', 'BI Developer', '2019', '2021', ['Made dashboards in Power BI']],
+                  ['Greenfield Energy', 'Data Analyst', '2017', '2019', ['Cleaned data in Excel']]],
+          f'bullet headers with dates become positions with a count of 3 ({got})')
     errors += pg.errors
 check(not errors, f'no page errors {errors}')
 done()

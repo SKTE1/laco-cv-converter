@@ -1823,11 +1823,13 @@ function fitCount(entries,want,per){want=+want||0;const live=()=>entries.filter(
    if(!into.per&&e.per)into.per=e.per;else if(into.per&&e.per&&ykey(e.per.end||'')>ykey(into.per.end||''))into.per={...into.per,end:e.per.end};
    (into.more=into.more||[]).push({name,text:e.text});e.hdr=[];e.text=[]}
   return}
- const cand=[];L.forEach((e,k)=>e.text.forEach((b,j)=>{if(b.bullet||j==0&&!e.hdr.length)return;const t=b.t,w=t.split(/\s+/).length;if(w>12||/[.;]$/.test(t))return;
-  const d=per(t),nx=e.text[j+1],s=(d?2:0)+(nx&&!d&&per(cleanLine(nx.t).trim())?2:0)+(ROLE_RE.test(t)?1:0)+(b.bold?1:0);if(s>=1)cand.push({e,j,s,d})}));
+ // a bullet can start a position too ("• Data Engineer, Acme (2019 - 2021)"), but only with dates on it or on the line under it
+ const cand=[];L.forEach((e,k)=>e.text.forEach((b,j)=>{if(j==0&&!e.hdr.length)return;const t=b.t.replace(/^[\-–•*▪●]\s*/,''),w=t.split(/\s+/).length,d=per(t);if(w>(d?16:12)||/[.;]$/.test(t))return;
+  const nx=e.text[j+1],dn=nx&&!d&&per(cleanLine(nx.t).trim().replace(/^[\-–•*▪●]\s*/,'')),s=(d?2:0)+(dn?2:0)+(ROLE_RE.test(t)?1:0)+(b.bold?1:0);
+  if(b.bullet?(dn&&s>=2)||(d&&s>=3):s>=1)cand.push({e,j,s:s-(b.bullet?1:0),d,dn})}));
  cand.sort((a,b)=>b.s-a.s).splice(want-L.length);
  for(const c of cand.sort((a,b)=>entries.indexOf(b.e)-entries.indexOf(a.e)||b.j-a.j)){const e=c.e,rest=e.text.splice(c.j),first=rest.shift();
-  const n={hdr:[],text:rest,per:null,p0:first};if(c.d){n.per=c.d;const r=first.t.replace(c.d.hit,'').replace(/^[\s|,·\-–]+|[\s|,·\-–]+$/g,'');if(r)n.hdr.push(r)}else n.hdr.push(first.t);
+  first.t=first.t.replace(/^[\-–•*▪●]\s*/,'');const n={hdr:[],text:rest,per:null,p0:first};if(c.d){n.per=c.d;const r=first.t.replace(c.d.hit,'').replace(/\s*[\[(]\s*[\])]/g,'').replace(/^[\s|,·\-–]+|[\s|,·\-–]+$/g,'');if(r)n.hdr.push(r)}else{n.hdr.push(first.t);if(c.dn&&rest.length){n.per=c.dn;const r=cleanLine(rest.shift().t).replace(/^[\-–•*▪●]\s*/,'').replace(c.dn.hit,'').replace(/^[\s|,·\-–]+|[\s|,·\-–]+$/g,'');if(r)n.hdr.push(r)}}
   entries.splice(entries.indexOf(e)+1,0,n)}}
 const ykey=d=>d=='Present'?999999:(m=>m?+m[2]*100+(+m[1]||0):0)(String(d||'').match(/^(?:(\d{1,2})\/)?((?:19|20)\d\d)$/));
 
