@@ -3,4 +3,3 @@ __pycache__/
 # real CVs and photos never go in this repository
 examples/
 *.local.json
-tests/out/
