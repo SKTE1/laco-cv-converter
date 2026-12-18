@@ -31,6 +31,7 @@ select option,select optgroup{background:var(--field);color:var(--ink)}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer}.switch input{appearance:none;flex:none;width:44px;height:26px;border-radius:999px;background:var(--line-strong);position:relative;cursor:pointer;transition:background .15s}
 .switch input::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}.switch input:checked{background:var(--teal-brand)}.switch input:checked::after{transform:translateX(18px)}
 .settings .err{color:var(--error)}
+.third{display:flex;align-items:center;gap:10px;margin:-4px 0 12px;font-size:13px;font-weight:600;color:var(--ink-soft)}.pill.sm{padding:3px}.pill.sm button{height:28px;min-width:0;padding:0 14px;font-size:13px}
 .settings .about summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--teal)}.settings .about h4{margin:12px 0 2px;font-size:13px}.settings .about ul{margin:0;padding-left:18px;font-size:13px;color:var(--ink-soft);line-height:1.5}</style>
 <style>
 /* VOICE: LACO internal tool: plain sentences, sentence case, verb-first buttons (LACO design system).
@@ -549,8 +550,8 @@ body.editing.importing .panel{width:clamp(330px,28vw,440px)}
      <p class="hint" style="margin-top:6px">A PowerPoint file: its last slide is used, with its own colours, fonts and pictures. Kept in this browser.</p>
      <p class="err" id="finUpErr" hidden></p></section>
     <section><label class="switch"><span><h3>Edit the final slide</h3><p style="margin:0">Click its texts and pictures to change them for this CV, like the rest of the CV.</p></span><input type="checkbox" id="setEditFinal"></label></section>
-    <section class="about"><h3>Version</h3><p>CV Converter 1.3.2, 18 Dec 2026</p>
-     <details><summary>What changed</summary><h4>1.3.2 <small>18 Dec 2026</small></h4><ul><li>Languages and skills: &quot;improving&quot; is read as a level (&quot;French (improving)&quot;).</li></ul><h4>1.3.1 <small>18 Dec 2026</small></h4><ul><li>Marking: with a number of positions, a bullet with a job title and dates can now start a position.</li><li>Marking: when the positions can&#x27;t be split into the number you gave, the message now stays on screen long enough to read.</li></ul><h4>1.3.0 <small>18 Dec 2026</small></h4><ul><li>Skills: category labels before a list and knowledge levels in brackets are left out.</li><li>Summary: a first-person summary is rewritten in the third person.</li><li>Project &amp; responsibilities: one field for the text and its bullets.</li><li>Timeline: one position under an employer keeps only the grey row.</li><li>Positions: full dates (01/08/2018), &quot;Role, Company&quot; headers and periods over two lines are read.</li></ul><h4>1.2.0 <small>18 Dec 2026</small></h4><ul><li>Certificates: text is split into name, code and date.</li></ul><h4>1.1.0 <small>16 Dec 2026</small></h4><ul><li>Marking: say how many positions a CV has.</li></ul><h4>1.0.0 <small>16 Dec 2026</small></h4><ul><li>First version in this repository.</li></ul></details></section>
+    <section class="about"><h3>Version</h3><p>CV Converter 1.4.0, 18 Dec 2026</p>
+     <details><summary>What changed</summary><h4>1.4.0 <small>18 Dec 2026</small></h4><ul><li>Positions: a header ending in an abbreviation (&quot;Data Engineer at Acme N.V.&quot;) is no longer read as a sentence.</li><li>Positions: in a one-line header, the order decides the role (&quot;Buyer, Kleurwerk NV&quot;); the job-word list only swaps them when the second part alone is a job.</li><li>Summary: no automatic third person in intake; the He/She switch under the summary rewrites it.</li></ul><h4>1.3.2 <small>18 Dec 2026</small></h4><ul><li>Languages and skills: &quot;improving&quot; is read as a level (&quot;French (improving)&quot;).</li></ul><h4>1.3.1 <small>18 Dec 2026</small></h4><ul><li>Marking: with a number of positions, a bullet with a job title and dates can now start a position.</li><li>Marking: when the positions can&#x27;t be split into the number you gave, the message now stays on screen long enough to read.</li></ul><h4>1.3.0 <small>18 Dec 2026</small></h4><ul><li>Skills: category labels before a list and knowledge levels in brackets are left out.</li><li>Summary: a first-person summary is rewritten in the third person.</li><li>Project &amp; responsibilities: one field for the text and its bullets.</li><li>Timeline: one position under an employer keeps only the grey row.</li><li>Positions: full dates (01/08/2018), &quot;Role, Company&quot; headers and periods over two lines are read.</li></ul><h4>1.2.0 <small>18 Dec 2026</small></h4><ul><li>Certificates: text is split into name, code and date.</li></ul><h4>1.1.0 <small>16 Dec 2026</small></h4><ul><li>Marking: say how many positions a CV has.</li></ul><h4>1.0.0 <small>16 Dec 2026</small></h4><ul><li>First version in this repository.</li></ul></details></section>
    </div></aside>
   <div class="start" id="tplAsk" hidden role="dialog" aria-modal="true" aria-labelledby="tplH"><div class="startcard">
    <h2 id="tplH">The LACO template could not be loaded</h2>
@@ -991,7 +992,7 @@ function panelHtml(r){const pr=S.profile;
  if(r=='photo'){const f=PFIT(),np=!!pr.noPhoto;const kind=cvKind();
   if(np)return kind+`<p class="hint">Freelance CVs have no photo: the photo frames stay empty on every slide.</p>`;
   return kind+`<div class="photo big">${pr.photo?`<div class="pfocus" id="pFocus" title="Drag the frame to choose what shows"><img alt="" src="${esc(photoShown())}" draggable="false"><div class="pcrop" style="${cropCss()}"></div></div>`:'<img alt="">'}<div><label class="btn pri" for="fPhoto">${pr.photo?'Change photo':'Choose photo'}</label><input type="file" id="fPhoto" accept="image/png,image/jpeg" hidden>${pr.photo?'<br><button class="btn del" data-a="nophoto">Remove photo</button>':''}</div></div>${pr.photo?`<div class="pzoom"><label for="pZoom">Zoom</label><input type="range" id="pZoom" min="1" max="3" step="0.05" value="${f.z}"><output id="pZoomV">${Math.round(f.z*100)}%</output><button class="btn ghost sm" data-a="pfitreset">Reset</button></div>`:''}<p class="hint">The same photo is used on every slide. ${pr.photo?'Drag the frame to choose what shows on the slides, or click where it should go. Zoom in to crop tighter.':'It is cropped to fit each frame.'}</p>`}
- if(r=='summary')return fld('Summary','summary',S.summary.join('\n\n'),{area:1,rows:12,t:'paras',help:'blank line between paragraphs'})+`<div class="f"><label>Third person</label><div class="mkb" style="margin:0">${['he','she'].map(x=>`<button class="btn sm ${(S.profile.pronoun||'he')==x?'pri':''}" data-a="third" data-i="${x}">${x=='he'?'He':'She'}</button>`).join('')}</div><p class="hint" style="margin-top:6px">Rewrites "I am … my" as "${(S.profile.pronoun||'he')=='he'?'He is … his':'She is … her'}". CVs read in intake get this automatically.</p></div>`+fitbar('summary');
+ if(r=='summary')return fld('Summary','summary',S.summary.join('\n\n'),{area:1,rows:12,t:'paras',help:'blank line between paragraphs'})+`<div class="third"><span>Third person</span><div class="pill sm" role="group" aria-label="Rewrite the summary in the third person">${['he','she'].map(x=>`<button data-a="third" data-i="${x}" aria-pressed="${S.profile.pronoun==x}" title="${x=='he'?'I am … my becomes He is … his':'I am … my becomes She is … her'}">${x=='he'?'He':'She'}</button>`).join('')}</div></div>`+fitbar('summary');
  if(r=='skills'){const open=UI.sec||'hard';const body={
    hard:fld('Hard skills','skills.hard',S.skills.hard.join('\n'),{area:1,rows:12,t:'lines',help:'one per line, **key** = darker'}),
    soft:fld('Soft skills','skills.soft',S.skills.soft.join('\n'),{area:1,rows:8,t:'lines',help:'one per line'}),
@@ -1404,7 +1405,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a=='proj'){UI.proj=UI.proj==+b.dataset.i?-1:+b.dataset.i;rerender();return}
  if(a=='del'){S[l].splice(+b.dataset.i,1);if(l=='positions'){UI.reg=null;renderPanel();update();return}}
  if(a=='delproj'){const p=S.positions[+UI.reg.slice(4)];p.projects.splice(+b.dataset.i,1);UI.proj=-1}
- if(a=='third'){const to=b.dataset.i,was=S.profile.pronoun||'he';S.profile.pronoun=to;S.summary=S.summary.map(x=>{const y=thirdPerson(x,to);return was!=to?swapPronoun(y,to):y});isSample=false;rerender();toast(to=='she'?'Summary in the third person: she':'Summary in the third person: he');return}
+ if(a=='third'){const to=b.dataset.i,was=S.profile.pronoun||to;S.profile.pronoun=to;S.summary=S.summary.map(x=>{const y=thirdPerson(x,to);return was!=to?swapPronoun(y,to):y});isSample=false;rerender();toast(to=='she'?'Summary in the third person: she':'Summary in the third person: he');return}
  if(a=='addproj'){const p=S.positions[+UI.reg.slice(4)];p.projects.push(newProject());UI.proj=p.projects.length-1}
  if(a=='nophoto'){S.profile.photo='';delete S.profile.photoFit}
  if(a=='cvkind'){setKind(b.dataset.i);return}
@@ -1732,8 +1733,11 @@ const NOW_W="(?:present|heden|now|today|current|ongoing|lopend|vandaag|huidig|to
 const PERIOD_RE=new RegExp(`(?:(?:since|sinds|depuis|vanaf|from|van|de|du)\\s+${DATE_W}|${DATE_W}\\s*(?:[-–—~→>]|to|tot|until|à|au|a)\\s*(?:${DATE_W}|${NOW_W}))`,'i');
 const ROLE_RE=/\b(engineer|developer|ontwikkelaar|d[ée]veloppeu[rs]e?|consultan[tf]e?|analyst|analist|analyste|architect|architecte|manager|lead|scientist|intern|internship|stagiai?re?|stage|trainee|specialist|sp[ée]cialiste|expert|officer|administrator|beheerder|medewerker|owner|director|directeur|head|chef|coordinator|co[öo]rdinator|coordinat(eur|rice)|ing[ée]nieur|programmer|programmeur|tester|designer|advisor|adviseur|teacher|docent|assistant|student|researcher|onderzoeker|freelance|founder|cto|ceo|cio|scrum master|steward|team ?lead(?:er)?|teamleider|bartender|opdiener|kelner|serveerster|waiter|waitress|barista|kok|cook|verkoper|verkoopster|vendeu(?:r|se)|accountant|auditor|controller|recruiter|operator|operateur|technician|technicien|technieker|monteur|supervisor|ploegbaas|magazijnier|chauffeur|driver|nurse|verpleegkundige|infirmi[eè]re?|leerkracht|leraar|instructor|trainer|formateur|coach|receptionist|onthaal|representative|freelancer|zelfstandige|co-?founder|oprichter|zaakvoerder|g[ée]rant|vrijwilliger|volunteer|jobstudent|bediende|employ[ée]e?|assistent|stagair|stagiair|intern(?:e)?|apprenti|leerling)\b/i;
 const CLIENT_RE=/^(?:client|klant|customer|opdrachtgever|for client|voor klant)\s*[:\-–]\s*(.+)$/i;
+// a full stop after an abbreviation ("Acme N.V.", "Brightpath Ltd.") does not end a sentence: such a line can still be a header
+const ABBR_END=/(?:(?:^|[\s(])(?:\p{L}\.){2,}|\b(?:nv|bv|bvba|srl|sprl|sa|vzw|asbl|ltd|inc|co|corp|llc|gmbh|plc|ag|jr|sr|dept)\.)$/iu;
+const endsStop=(t,re=/[.;]$/)=>{t=String(t||'').trim();return re.test(t)&&!ABBR_END.test(t)};
 function expEntries(ps){   // ps: paragraphs of the experience section, in reading order
- const isHeadish=p=>!p.bullet&&p.t.length<=90&&!/[.;]$/.test(p.t),ents=[];let used=-1;
+ const isHeadish=p=>!p.bullet&&p.t.length<=90&&!endsStop(p.t),ents=[];let used=-1;
  ps.forEach((p,i)=>{const m=p.t.match(PERIOD_RE);if(!m)return;
   const per=parsePeriod(m[0].replace(/^(since|sinds|depuis|vanaf|from|van|de|du)\s+/i,'')+(/^(since|sinds|depuis|vanaf)/i.test(m[0])?' - present':''));if(!per)return;
   // header: the rest of this line, plus up to two short lines straight above it (role, company)
@@ -1745,7 +1749,7 @@ function expEntries(ps){   // ps: paragraphs of the experience section, in readi
   // a line right under the date that is short and not a bullet can still be the company ("Role / Company / dates" or "dates / Company")
   let hd=[...e.head];
   const nParts=()=>hd.flatMap(h=>h.split(/\s+[—–-]\s+|\s*\|\s*|\s+(?:at|bij|chez|@)\s+|,\s*/i)).filter(x=>x.trim()).length;
-  while(nParts()<2&&body.length>1&&!body[0].bullet&&!CLIENT_RE.test(body[0].t)&&body[0].t.split(' ').length<=6&&!/[.;]$/.test(body[0].t)&&(hd.length==0||ROLE_RE.test(hd[0])!=ROLE_RE.test(body[0].t)))hd.push(body.shift().t);
+  while(nParts()<2&&body.length>1&&!body[0].bullet&&!CLIENT_RE.test(body[0].t)&&body[0].t.split(' ').length<=6&&!endsStop(body[0].t)&&(hd.length==0||ROLE_RE.test(hd[0])!=ROLE_RE.test(body[0].t)))hd.push(body.shift().t);
   return {per:e.per,...roleCompany(hd),body,ind:ps[e.i].ind??0}})}
 function roleCompany(hd){const parts=[];for(const h of hd)for(const x of h.split(/\s+[—–-]\s+|\s*\|\s*|\s+(?:at|bij|chez|@)\s+/i))if(x.trim())parts.push(x.trim());
  // "Role, Company, City" on one line
@@ -1775,7 +1779,7 @@ function positionsFromPdf(ps){const employers=[],positions=[];
 // positions the user marked as one block: split it into entries and read each entry's header lines (period, organisation, role)
 // and its text, whatever the order of the header lines. "Role (Consultant at TMC)" means the employer is TMC and the organisation is the client.
 function markedPositions(ps,want){const ONLY=new RegExp('^\\s*(?:'+PERIOD_RE.source+'|'+DATE_W+')\\s*$','i'),employers=[],positions=[],entries=[];let cur=null;
- const isText=p=>{const t=cleanLine(p.t);return p.bullet||t.length>95||(/[.!?]$/.test(t)&&t.split(' ').length>=4)};
+ const isText=p=>{const t=cleanLine(p.t);return p.bullet||t.length>95||(endsStop(t,/[.!?]$/)&&t.split(' ').length>=4)};
  // once an entry has its dates and a header with two parts ("Role, Company"), a short line under it is its text, not more header
  const hdrFull=c=>c.per&&c.hdr.flatMap(h=>h.split(/\s+(?:[|@–—-]|at|bij|chez)\s+|\s*[,|]\s*/i)).filter(x=>x.trim()).length>=2;
  const per=t=>{const m=t.match(PERIOD_RE)||(ONLY.test(t)?[t.trim()]:null);if(!m)return null;
@@ -1792,9 +1796,14 @@ function markedPositions(ps,want){const ONLY=new RegExp('^\\s*(?:'+PERIOD_RE.sou
   if(d&&!cur.per){cur.per=d;const rest=t.replace(d.hit,'').replace(/\s*[\[(]\s*[\])]/g,'').replace(/^[\s|,·\-–]+|[\s|,·\-–]+$/g,'');if(rest)cur.hdr.push(rest)}else cur.hdr.push(t)}
  fitCount(entries,want,per);
  for(const e of entries){if(!e.hdr.length&&!e.text.length)continue;let hdr=[...e.hdr];
-  if(hdr.length==1){let sp=hdr[0].split(/\s+(?:[|@–—-]|at|bij|chez)\s+/i);if(sp.length!=2)sp=hdr[0].split(/\s*,\s*/);if(sp.length==2)hdr=sp}   // "Role - Company", "Role at Company", "Role, Company"
+  // one line in two parts: the order decides first ("Role at Company", "Role, Company", "Role - Company"); the job-word list only
+  // swaps them when the second part alone has a job word ("Acme - Data Engineer"). "at", "bij", "chez", "@" always mean role first.
+  // (text in brackets is never split: "Data Consultant (Consultant at TMC)")
+  const cut=(t,re)=>{const m=t.replace(/\([^()]*\)/g,x=>'\u0001'.repeat(x.length)),out=[];let i=0;for(const h of m.matchAll(new RegExp(re.source,'gi'))){out.push(t.slice(i,h.index));i=h.index+h[0].length}out.push(t.slice(i));return out.map(x=>x.trim())};
+  let ord=null;if(hdr.length==1){const at=cut(hdr[0],/\s+(?:@|at|bij|chez)\s+/);let sp=at.length==2?at:cut(hdr[0],/\s+[|–—-]\s+|\s*\|\s*/);if(sp.length!=2)sp=cut(hdr[0],/\s*,\s*/);
+   if(sp.length==2){hdr=sp;ord=at.length==2||!(ROLE_RE.test(sp[1])&&!ROLE_RE.test(sp[0]))?0:1}}
   let cl='';hdr=hdr.map(h=>h.replace(/\(\s*(?:client|klant|customer|opdrachtgever)\s*[:\-]?\s*([^()]+)\)/i,(_,x)=>{cl=x.trim();return ''}).replace(/\s*[-–|,]?\s*$/,'').trim()).filter(Boolean);
-  let roleI=hdr.findIndex(h=>ROLE_RE.test(h));if(roleI<0)roleI=hdr.length>1?1:-1;
+  let roleI=ord??hdr.findIndex(h=>ROLE_RE.test(h));if(roleI<0)roleI=hdr.length>1?1:-1;
   let role=roleI>=0?hdr[roleI]:'',org=hdr.filter((_,i)=>i!=roleI)[0]||'',emp='',client='';
   const at=role.match(/\(([^()]*?)\b(?:at|bij|chez|via|for|voor)\s+([^()]+)\)/i);if(at){emp=at[2].trim();role=role.replace(at[0],'').trim()}
   if(emp&&org&&nrm(emp)!=nrm(org))client=org;else if(!emp)emp=org;
@@ -1824,7 +1833,7 @@ function fitCount(entries,want,per){want=+want||0;const live=()=>entries.filter(
    (into.more=into.more||[]).push({name,text:e.text});e.hdr=[];e.text=[]}
   return}
  // a bullet can start a position too ("• Data Engineer, Acme (2019 - 2021)"), but only with dates on it or on the line under it
- const cand=[];L.forEach((e,k)=>e.text.forEach((b,j)=>{if(j==0&&!e.hdr.length)return;const t=b.t.replace(/^[\-–•*▪●]\s*/,''),w=t.split(/\s+/).length,d=per(t);if(w>(d?16:12)||/[.;]$/.test(t))return;
+ const cand=[];L.forEach((e,k)=>e.text.forEach((b,j)=>{if(j==0&&!e.hdr.length)return;const t=b.t.replace(/^[\-–•*▪●]\s*/,''),w=t.split(/\s+/).length,d=per(t);if(w>(d?16:12)||endsStop(t))return;
   const nx=e.text[j+1],dn=nx&&!d&&per(cleanLine(nx.t).trim().replace(/^[\-–•*▪●]\s*/,'')),s=(d?2:0)+(dn?2:0)+(ROLE_RE.test(t)?1:0)+(b.bold?1:0);
   if(b.bullet?(dn&&s>=2)||(d&&s>=3):s>=1)cand.push({e,j,s:s-(b.bullet?1:0),d,dn})}));
  cand.sort((a,b)=>b.s-a.s).splice(want-L.length);
@@ -2544,13 +2553,13 @@ $('#found').addEventListener('click',e=>{const b=e.target.closest('[data-sg]');i
   if(F.noPhoto)S.profile.noPhoto=true;else if(S.mode=='finetune'&&found.images?.[0]){const im=found.images[0];S.profile.photo=im.url;
    if(im.crop){const [l,t,r,b]=im.crop,vw=1-l-r,vh=1-t-b;if(vw>0&&vh>0&&(vw<1||vh<1))S.profile.photoFit={x:vw<1?+(l/(1-vw)).toFixed(3):.5,y:vh<1?+(t/(1-vh)).toFixed(3):.5,z:+(1/Math.max(vw,vh)).toFixed(3)}}}   // the photo and its framing from the slide
   if(F.first&&!S.profile.first&&!S.profile.last){S.profile.first=nameCase(F.first);S.profile.last=nameCase(F.last)}for(const x of ['role',...(S.mode=='intake'?[]:['tagline']),'headline'])if(F[x]&&!S.profile[x])S.profile[x]=F[x];
-  if(F.summary&&!S.summary.length)S.summary=F.summary.split(/\n\s*\n/).map(x=>thirdPerson(x,S.profile.pronoun));
+  if(F.summary&&!S.summary.length)S.summary=F.summary.split(/\n\s*\n/);
   for(const x of ['hard','soft'])for(const it of F[x])if(!S.skills[x].some(y=>y.toLowerCase()==it.toLowerCase()))S.skills[x].push(it);
   for(const x of F.languages)if(!S.languages.some(y=>y.language.toLowerCase()==x.language.toLowerCase()))S.languages.push({...x});
   for(const x of F.certificates)if(!S.certificates.some(y=>y.name==x.name))S.certificates.push({...x});
   for(const x of F.education)if(!S.education.some(y=>y.degree==x.degree))S.education.push({...x});sortEdu();
   if(F.positions?.length){const lacoEmpty=S.positions.length==0;if(lacoEmpty)S.employers=S.employers.filter(e=>e.organisation&&e.start);addPos(F.positions)}}
- if(k=='summary')S.summary=F.summary.split(/\n\s*\n/).map(x=>thirdPerson(x,S.profile.pronoun));
+ if(k=='summary')S.summary=F.summary.split(/\n\s*\n/);
  const again=!!b.dataset.again;
  if(k=='hard'||k=='soft')for(const x of pick(F[k]))if(again||!S.skills[k].some(y=>y.toLowerCase()==x.toLowerCase()))S.skills[k].push(x);
  if(k=='languages')for(const x of pick(F.languages))if(again||!S.languages.some(y=>y.language.toLowerCase()==x.language.toLowerCase()))S.languages.push({...x});
