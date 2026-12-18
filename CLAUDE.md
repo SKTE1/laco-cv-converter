@@ -53,6 +53,8 @@ Storage: localStorage `lacoCvDraft` (the CV) and `lacoCvSettings`; IndexedDB `la
 **Skills**
 - `skillItems` (reading a CV, and Add into a skills field): a label before a list goes (`stripSkillLabels`: "BI tools: Power BI,
   Tableau" gives two skills, several labels on one line too, a label alone on its line gives nothing); a label before one item stays.
+- Knowledge levels in brackets go (`stripLevel`, `LEVEL_IN`): words like advanced/gevorderd/expert, 4/5, 80%, 3 years, stars.
+  Brackets with other content stay ("Azure (Data Factory, Synapse)").
 
 **Certificates**
 - `splitCert` splits one line, in this order: the code (a labelled ID like "Credential ID: …", else an exam code such as

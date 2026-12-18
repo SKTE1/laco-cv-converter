@@ -10,9 +10,18 @@ LABELS = [
     ('OS: Windows', ['OS: Windows']),                       # one item: the label stays
     ('Python (Pandas, NumPy), dbt', ['Python (Pandas, NumPy)', 'dbt']),
 ]
+LEVELS = [
+    ('Python (advanced), SQL (4/5), Excel [expert]', ['Python', 'SQL', 'Excel']),
+    ('dbt (80%), Spark (3 years), Power BI (gevorderd)', ['dbt', 'Spark', 'Power BI']),
+    ('Java (basic - intermediate), Scala (★★★)', ['Java', 'Scala']),
+    ('Azure (Data Factory, Synapse), SQL Server (2019)', ['Azure (Data Factory, Synapse)', 'SQL Server (2019)']),
+]
 
 with tool() as pg:
     for line, want in LABELS:
+        got = pg.evaluate('t => skillItems(t)', line)
+        check(got == want, f'{line!r} -> {got}')
+    for line, want in LEVELS:
         got = pg.evaluate('t => skillItems(t)', line)
         check(got == want, f'{line!r} -> {got}')
     check(not pg.errors, f'no page errors {pg.errors}')
