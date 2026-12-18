@@ -1754,6 +1754,10 @@ function markedPositions(ps,want){const ONLY=new RegExp('^\\s*(?:'+PERIOD_RE.sou
  const per=t=>{const m=t.match(PERIOD_RE)||(ONLY.test(t)?[t.trim()]:null);if(!m)return null;
   const parts=m[0].replace(/^(since|sinds|depuis|vanaf|from|van|de|du)\s+/i,'').split(/\s*(?:[-–—~→>]|\bto\b|\btot\b|\buntil\b|\bà\b|\bau\b)\s*/i).filter(Boolean);
   return {hit:m[0],start:normDate(parts[0]||''),end:parts[1]?normDate(parts[1]):''}};
+ // a period over two lines: "03/2022" and then "– Present" (read as a bullet), maybe with more text after it on that line
+ const LONE=new RegExp('^\\s*'+DATE_W+'\\s*[-–—]?\\s*$','i'),ENDL=new RegExp('^\\s*[-–—]?\\s*('+DATE_W+'|'+NOW_W+')\\s*(?:\\|\\s*)?(.*)$','i');
+ ps=ps.map(p=>({...p}));for(let i=0;i+1<ps.length;i++){const a=ps[i],b=ps[i+1],m=cleanLine(b.t).match(ENDL);
+  if(LONE.test(cleanLine(a.t))&&m&&(b.bullet||/^\s*[-–—]/.test(b.t))){a.t=cleanLine(a.t).replace(/\s*[-–—]?\s*$/,'')+' - '+m[1];if(m[2].trim())Object.assign(b,{t:m[2].trim(),bullet:false});else{ps.splice(i+1,1)}}}
  for(const p of ps){const t=cleanLine(p.t).trim();if(!t||headOf(t,true)=='experience')continue;
   if(isText(p)){if(!cur){cur={hdr:[],text:[],per:null,p0:p};entries.push(cur)}cur.text.push({...p,t});continue}
   const d=per(t);if(!cur||cur.text.length||(d&&cur.per)){cur={hdr:[],text:[],per:null,p0:p};entries.push(cur)}
@@ -1792,7 +1796,7 @@ function fitCount(entries,want,per){want=+want||0;const live=()=>entries.filter(
    (into.more=into.more||[]).push({name,text:e.text});e.hdr=[];e.text=[]}
   return}
  const cand=[];L.forEach((e,k)=>e.text.forEach((b,j)=>{if(b.bullet||j==0&&!e.hdr.length)return;const t=b.t,w=t.split(/\s+/).length;if(w>12||/[.;]$/.test(t))return;
-  const d=per(t),s=(d?2:0)+(ROLE_RE.test(t)?1:0)+(b.bold?1:0);if(s>=1)cand.push({e,j,s,d})}));
+  const d=per(t),nx=e.text[j+1],s=(d?2:0)+(nx&&!d&&per(cleanLine(nx.t).trim())?2:0)+(ROLE_RE.test(t)?1:0)+(b.bold?1:0);if(s>=1)cand.push({e,j,s,d})}));
  cand.sort((a,b)=>b.s-a.s).splice(want-L.length);
  for(const c of cand.sort((a,b)=>entries.indexOf(b.e)-entries.indexOf(a.e)||b.j-a.j)){const e=c.e,rest=e.text.splice(c.j),first=rest.shift();
   const n={hdr:[],text:rest,per:null,p0:first};if(c.d){n.per=c.d;const r=first.t.replace(c.d.hit,'').replace(/^[\s|,·\-–]+|[\s|,·\-–]+$/g,'');if(r)n.hdr.push(r)}else n.hdr.push(first.t);

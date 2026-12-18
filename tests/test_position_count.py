@@ -1,10 +1,10 @@
 """Intake: the number of positions the user gives decides how a marked block is split into positions."""
 from harness import tool, draft, start, check, done, FIX
 
-def read(count):
+def read(count, pdf='ruben-claes.pdf'):
     with tool() as pg:
         start(pg, 'intake')
-        pg.set_input_files('#ikFile', str(FIX / 'ruben-claes.pdf'))
+        pg.set_input_files('#ikFile', str(FIX / pdf))
         pg.wait_for_timeout(3000)
         hots = pg.locator('#pages .hot')
         n = hots.count()
@@ -33,5 +33,12 @@ check(bp is not None and bp[4] == ['Havenhuis Noord', 'Fietsfabriek Zuid'], f'th
 check(any(p[0] == 'Kleurwerk NV' and p[1] == 'BI Developer' for p in got), 'Kleurwerk position read')
 one, _ = read(3)
 check(len(one) == 3, f'a count of 3 gives three positions ({len(one)})')
+# dates in a column of their own, the end date on the next line ("03/2022" / "- Present")
+for n in (0, 4):
+    iw, errors2 = read(n, 'ines-wouters.pdf')
+    want = [('Riverbank Logistics', 'Data Engineer', '03/2022', 'Present'), ('Tulip Retail', 'BI Developer', '09/2019', '02/2022'),
+            ('Greenfield Energy', 'Data Analyst', '01/2017', '08/2019'), ('Northside Bank', 'Junior Analyst', '07/2015', '12/2016')]
+    check([p[:4] for p in iw] == want, f'date column, count {n or "empty"}: four positions top to bottom ({[p[:4] for p in iw]})')
+    errors += errors2
 check(not errors, f'no page errors {errors}')
 done()
