@@ -1,0 +1,21 @@
+# Changelog
+
+The version shown in Settings comes from the first heading below (`build.py` reads it).
+Add a new heading at the top for every change that reaches users: the middle number for new behaviour,
+the last number for a fix.
+
+## 1.3.0 (2026-12-18)
+- Skills: category labels before a list and knowledge levels in brackets are left out.
+- Summary: a first-person summary is rewritten in the third person.
+- Project & responsibilities: one field for the text and its bullets.
+- Timeline: one position under an employer keeps only the grey row.
+- Positions: full dates (01/08/2018), "Role, Company" headers and periods over two lines are read.
+
+## 1.2.0 (2026-12-18)
+- Certificates: text is split into name, code and date.
+
+## 1.1.0 (2026-12-16)
+- Marking: say how many positions a CV has.
+
+## 1.0.0 (2026-12-16)
+- First version in this repository.

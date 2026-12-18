@@ -26,6 +26,14 @@ if '__FLDELTA__' in s:   # the freelance template, kept as only the parts that d
             d = f.read(n)
             if n not in an or a.read(n) != d: z.writestr(zipfile.ZipInfo(n, (2026, 1, 1, 0, 0, 0)), d, zipfile.ZIP_DEFLATED)   # fixed date: the same build every time
     s = s.replace('__FLDELTA__', base64.b64encode(out.getvalue()).decode())
+if '__VERSION__' in s:   # the version and its history in Settings, from CHANGELOG.md (newest first)
+    import html, re
+    rel = re.findall(r'^## (\S+) \((\d{4}-\d{2}-\d{2})\)\n((?:- .*\n?)*)', open(P('CHANGELOG.md'), encoding='utf-8').read(), re.M)
+    if not rel: raise SystemExit('CHANGELOG.md has no "## x.y.z (yyyy-mm-dd)" heading')
+    day = lambda d: '%d %s %s' % (int(d[8:]), 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()[int(d[5:7]) - 1], d[:4])
+    s = s.replace('__VERSION__', '%s, %s' % (html.escape(rel[0][0]), day(rel[0][1])))
+    s = s.replace('__CHANGES__', ''.join('<h4>%s <small>%s</small></h4><ul>%s</ul>' % (html.escape(v), day(d),
+        ''.join('<li>%s</li>' % html.escape(l[2:].strip()) for l in items.splitlines() if l.startswith('- '))) for v, d, items in rel))
 os.makedirs(P('dist'), exist_ok=True)
 open(P('dist', 'cv_builder.html'), 'w', encoding='utf-8').write(s)
 print('dist/cv_builder.html', len(s), 'bytes')

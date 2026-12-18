@@ -16,6 +16,8 @@ hold personal data, so everything runs in the browser. See `README.md` for the u
 - After a change, run `python3 tests/run_all.py`. Add a test with a fictional fixture for each fix to reading
   or round-tripping.
 - Commit each finished change with a short message saying what changed for the user.
+- Add each change that reaches users to `CHANGELOG.md` under a new version heading (`## 1.4.0 (yyyy-mm-dd)`). `build.py`
+  puts the newest version and the whole list in Settings (Version, What changed).
 - Keep the stored internal name `LACO CV builder` in exported files (docProps); older exports are recognised by it.
   The visible name is "CV Converter".
 
