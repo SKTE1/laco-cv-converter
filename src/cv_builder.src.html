@@ -1634,12 +1634,19 @@ function stripSkillLabels(line){const t=cleanLine(String(line||'')).trim(),hits=
  const segs=[];let at=0,lab=null;for(const m of hits){const st=m.index+m[1].length;segs.push({lab,text:t.slice(at,st)});lab=m[2].trim();at=m.index+m[0].length}segs.push({lab,text:t.slice(at)});
  return segs.map(g=>{const x=g.text.trim().replace(/[\s|;•·]+$/,'');if(!g.lab)return x;if(!x||/[,;]/.test(x)||DIV_RE.test(x)||/\s{3,}/.test(x))return x;return g.lab+': '+x}).filter(Boolean).join(', ')}
 // knowledge levels in brackets go: "Python (advanced)", "SQL (4/5)", "Excel [expert]", "dbt (80%)", "Spark (3 years)"
-const LEVEL_W='(?:basic|basis|beginner|beginnend|elementary|novice|intermediate|improving|gemiddeld|medior|advanced|gevorderd|expert|proficient|professional|good|very good|goed|zeer goed|excellent|uitstekend|strong|sterk|fluent|native|working knowledge|basic knowledge|notions|d[ée]butant|interm[ée]diaire|avanc[ée]|courant|ma[iî]trise|junior|senior|master|level \\d+|niveau \\d+)';
-const LEVEL_IN=new RegExp(`^\\s*(?:${LEVEL_W}(?:\\s*[-–/,]\\s*${LEVEL_W})*|\\d+(?:[.,]\\d+)?\\s*(?:\\/\\s*\\d+|%|\\+?\\s*(?:years?|yrs?|jaar|jaren|ans?))|[★☆●○◉◯■□✓✔⭐]+)\\s*$`,'i');
-const stripLevel=it=>it.replace(/\s*[(\[]([^()\[\]]*)[)\]]/g,(m,x)=>LEVEL_IN.test(x)?'':m).trim();
-function skillItems(line){return splitItems(stripLevel(stripSkillLabels(line))).map(stripLevel).filter(x=>x.length>1)}
+// a level is a phrase: optional words before it ("very", "zeer", "good"), a level word, optional words after it ("knowledge",
+// "kennis", "level"): "very good", "good knowledge", "goede kennis", "advanced level", "basiskennis", "B2"
+const LEVEL_MOD='(?:very|zeer|heel|really|quite|fairly|vrij|redelijk|tr[eè]s|bonne?s?|good|goede?|strong|sterke?|solid|degelijke?|extensive|uitgebreide?|deep|grondige?|limited|beperkte?|basic|basis|advanced|gevorderde?|practical|praktische?|hands[- ]on|working)';
+const LEVEL_NOUN='(?:knowledge|kennis|level|niveau|skills?|experience|ervaring|connaissances?|proficiency|understanding|command|user|gebruiker)';
+const LEVEL_CORE='(?:basic|basis|basiskennis|beginner|beginnend|elementary|novice|intermediate|improving|moderate|matig|average|gemiddeld|medior|advanced|gevorderd|expert|proficient|professional|good|goed|excellent|uitstekend|strong|sterk|solid|fluent|native|sufficient|voldoende|limited|beperkt|notions|d[ée]butant|interm[ée]diaire|avanc[ée]|courant|ma[iî]trise|junior|senior|master|[ABC][12]|level \\d+|niveau \\d+)';
+const LEVEL_W=`(?:(?:${LEVEL_MOD}\\s+)*(?:${LEVEL_CORE}(?:\\s+${LEVEL_NOUN})?|${LEVEL_NOUN})|(?:${LEVEL_MOD}\\s+)+${LEVEL_NOUN})`;
+const LEVEL_IN=new RegExp(`^\\s*(?:${LEVEL_W}(?:\\s*[-–/,]\\s*${LEVEL_W})*|\\d+(?:[.,]\\d+)?\\s*(?:\\/\\s*\\d+|%|\\+?\\s*(?:years?|yrs?|jaar|jaren|ans?)(?:\\s+(?:of\\s+)?${LEVEL_NOUN})?)|[★☆●○◉◯■□✓✔⭐]+)\\s*$`,'i');
+// also a level after a dash or colon at the end: "Python - very good", "SQL: good knowledge"
+const LEVEL_END=new RegExp(`\\s*[-–—:]\\s*${LEVEL_W}\\s*$`,'i');
+const stripLevel=it=>it.replace(/\s*[(\[]([^()\[\]]*)[)\]]/g,(m,x)=>LEVEL_IN.test(x)?'':m).replace(LEVEL_END,'').trim();
+function skillItems(line){return String(line||'').split(/\t+|\s{3,}/).flatMap(l=>splitItems(stripLevel(stripSkillLabels(l)))).map(stripLevel).filter(x=>x.length>1||/^[A-Z]$/.test(x))}   // one capital is a language (R, C)
 function splitItems(line){let d=0;const prot=[...line].map(c=>{if(c=='(')d++;if(c==')')d=Math.max(0,d-1);return d&&c==','?'\u0001':c}).join('');
- return prot.split(new RegExp(`\\s*(?:[,;${DIV}]|${STAR}|_{2,}|(?:^|\\s)_(?=\\s|$))\\s*|\\s{3,}|\\s+[-–—]\\s+(?=[A-Z])`)).map(x=>x.replace(/\u0001/g,',')).map(x=>cleanLine(x).trim()).filter(x=>x.length>1&&x.length<=45)}
+ return prot.split(new RegExp(`\\s*(?:[,;${DIV}]|${STAR}|_{2,}|(?:^|\\s)_(?=\\s|$))\\s*|\\s{3,}|\\s+[-–—]\\s+(?=[A-Z])`)).map(x=>x.replace(/\u0001/g,',')).map(x=>cleanLine(x).trim()).filter(x=>(x.length>1||/^[A-Z]$/.test(x))&&x.length<=45)}
 async function readPdf(f){const lib=await loadPdfjs(),doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
  const pages=[],lines=[],images=[],heights=[];
  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),vp=pg.getViewport({scale:1.25}),h1=heights.push(pg.getViewport({scale:1}).height),dpr=Math.min(3,(window.devicePixelRatio||1)*2.5),c=document.createElement('canvas');c.width=vp.width*dpr;c.height=vp.height*dpr;
