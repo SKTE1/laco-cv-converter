@@ -2816,7 +2816,9 @@ function addToField(f,t){const hint=$('#txthint'),d=f.dataset.t;
  if(/\.responsibilities$/.test(f.dataset.k))t=splitResp(t).join('\n');   // one per divider and per sentence
  if(/^skills\.(hard|soft)$/.test(f.dataset.k)){const c=stripSkillLabels(t);if(/[,;]/.test(c)||DIV_RE.test(c)||/\s{3,}/.test(c))t=splitItems(c).join('\n');else if(c)t=c}   // a list of skills: one per line
  if(f.tagName=='INPUT'&&d!='csv')f.value=isDatePath(f.dataset.k)?normDate(t):isNamePath(f.dataset.k)?nameCase(t):t;                       // one-line field: the line replaces it
- else if(d=='comb'){const L=f.value.split('\n');f.value=[[...L.filter(l=>!COMB_B.test(l)),t].join(' ').replace(/\s+/g,' ').trim(),...L.filter(l=>COMB_B.test(l))].join('\n')}   // combined: text joins the text, above the bullets
+ else if(d=='comb'){const L=f.value.split('\n').filter(l=>l.trim()),bul=L.filter(l=>COMB_B.test(l)),txt=L.filter(l=>!COMB_B.test(l));   // combined: a list (or text after the bullets) becomes bullets, a sentence joins the text
+  const list=COMB_B.test(t)||MARK_RE.test(t)||/\n/.test(t.trim())||DIV_RE.test(t)||(bul.length&&COMB_B.test(L.at(-1)));
+  f.value=list?[...txt,...bul,...splitResp(t).map(x=>'• '+x)].join('\n'):[[...txt,t].join(' ').replace(/\s+/g,' ').trim(),...bul].join('\n')}
  else f.value=!f.value?t:d=='lines'?f.value.replace(/\n*$/,'')+'\n'+t:d=='csv'?f.value.replace(/,?\s*$/,'')+', '+t:f.value.replace(/\s*$/,'')+' '+t;
  f.dispatchEvent(new Event('input',{bubbles:true}));f.focus({preventScroll:true});f.scrollIntoView({block:'nearest'});
  const lbl=f.closest('.f')?.querySelector('label')?.childNodes[0]?.textContent?.trim()||'the field';

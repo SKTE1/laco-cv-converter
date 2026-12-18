@@ -23,5 +23,11 @@ with tool() as pg:
     q = draft(pg)['positions'][0]['projects'][0]
     check(q['description'] == 'Rebuilt the sales reporting.', f"text goes to the description ({q['description']!r})")
     check(q['responsibilities'] == ['Modelled the data', 'Trained the users'], f"bullet lines become responsibilities ({q['responsibilities']})")
+    # Add from the CV: a list becomes bullets, a sentence joins the text
+    pg.evaluate("t => addToField(document.querySelector('#panel textarea[data-k=\"positions.0.projects.0.description\"]'), t)", 'Built the data model; Wrote the DAX measures')
+    pg.wait_for_timeout(300)
+    q = draft(pg)['positions'][0]['projects'][0]
+    check(q['responsibilities'][-2:] == ['Built the data model', 'Wrote the DAX measures'], f"an added list becomes bullets ({q['responsibilities']})")
+    check(q['description'] == 'Rebuilt the sales reporting.', 'the text stays as it was')
     check(not pg.errors, f'no page errors {pg.errors}')
 done()
