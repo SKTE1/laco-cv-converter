@@ -1724,7 +1724,7 @@ function parasOf(lines){const out=[];
  return out.filter(p=>p.t)}
 /* ---------- PDF: work experience entries ---------- */
 const MON_W='(?:jan|feb|febr|mar|mrt|apr|may|mei|mai|jun|jul|aug|sep|sept|oct|okt|nov|dec|januari|februari|maart|april|juni|juli|augustus|september|oktober|november|december|january|february|march|june|july|august|october|janvier|f[ée]vrier|mars|avril|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)\\.?'
-const DATE_W=`(?:(?:${MON_W}\\s+)?(?:19|20)\\d{2}|\\d{1,2}\\s*[\\/.-]\\s*(?:19|20)\\d{2})`;
+const DATE_W=`(?:(?:${MON_W}\\s+)?(?:19|20)\\d{2}|(?:\\d{1,2}\\s*[\\/.-]\\s*)?\\d{1,2}\\s*[\\/.-]\\s*(?:19|20)\\d{2})`;   // 2018, Aug 2018, 08/2018, 01/08/2018
 const NOW_W="(?:present|heden|now|today|current|ongoing|lopend|vandaag|huidig|tot nu|aujourd['’]hui|actuel(?:lement)?|en cours|maintenant)";
 const PERIOD_RE=new RegExp(`(?:(?:since|sinds|depuis|vanaf|from|van|de|du)\\s+${DATE_W}|${DATE_W}\\s*(?:[-–—~→>]|to|tot|until|à|au|a)\\s*(?:${DATE_W}|${NOW_W}))`,'i');
 const ROLE_RE=/\b(engineer|developer|ontwikkelaar|d[ée]veloppeu[rs]e?|consultan[tf]e?|analyst|analist|analyste|architect|architecte|manager|lead|scientist|intern|internship|stagiai?re?|stage|trainee|specialist|sp[ée]cialiste|expert|officer|administrator|beheerder|medewerker|owner|director|directeur|head|chef|coordinator|co[öo]rdinator|coordinat(eur|rice)|ing[ée]nieur|programmer|programmeur|tester|designer|advisor|adviseur|teacher|docent|assistant|student|researcher|onderzoeker|freelance|founder|cto|ceo|cio|scrum master|steward|team ?lead(?:er)?|teamleider|bartender|opdiener|kelner|serveerster|waiter|waitress|barista|kok|cook|verkoper|verkoopster|vendeu(?:r|se)|accountant|auditor|controller|recruiter|operator|operateur|technician|technicien|technieker|monteur|supervisor|ploegbaas|magazijnier|chauffeur|driver|nurse|verpleegkundige|infirmi[eè]re?|leerkracht|leraar|instructor|trainer|formateur|coach|receptionist|onthaal|representative|freelancer|zelfstandige|co-?founder|oprichter|zaakvoerder|g[ée]rant|vrijwilliger|volunteer|jobstudent|bediende|employ[ée]e?|assistent|stagair|stagiair|intern(?:e)?|apprenti|leerling)\b/i;
@@ -1786,7 +1786,7 @@ function markedPositions(ps,want){const ONLY=new RegExp('^\\s*(?:'+PERIOD_RE.sou
   if(d&&!cur.per){cur.per=d;const rest=t.replace(d.hit,'').replace(/\s*[\[(]\s*[\])]/g,'').replace(/^[\s|,·\-–]+|[\s|,·\-–]+$/g,'');if(rest)cur.hdr.push(rest)}else cur.hdr.push(t)}
  fitCount(entries,want,per);
  for(const e of entries){if(!e.hdr.length&&!e.text.length)continue;let hdr=[...e.hdr];
-  if(hdr.length==1){const sp=hdr[0].split(/\s+(?:[|@–—-]|at|bij|chez)\s+/i);if(sp.length==2)hdr=sp}
+  if(hdr.length==1){let sp=hdr[0].split(/\s+(?:[|@–—-]|at|bij|chez)\s+/i);if(sp.length!=2)sp=hdr[0].split(/\s*,\s*/);if(sp.length==2)hdr=sp}   // "Role - Company", "Role at Company", "Role, Company"
   let cl='';hdr=hdr.map(h=>h.replace(/\(\s*(?:client|klant|customer|opdrachtgever)\s*[:\-]?\s*([^()]+)\)/i,(_,x)=>{cl=x.trim();return ''}).replace(/\s*[-–|,]?\s*$/,'').trim()).filter(Boolean);
   let roleI=hdr.findIndex(h=>ROLE_RE.test(h));if(roleI<0)roleI=hdr.length>1?1:-1;
   let role=roleI>=0?hdr[roleI]:'',org=hdr.filter((_,i)=>i!=roleI)[0]||'',emp='',client='';

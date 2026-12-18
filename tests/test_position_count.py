@@ -40,5 +40,14 @@ for n in (0, 4):
             ('Greenfield Energy', 'Data Analyst', '01/2017', '08/2019'), ('Northside Bank', 'Junior Analyst', '07/2015', '12/2016')]
     check([p[:4] for p in iw] == want, f'date column, count {n or "empty"}: four positions top to bottom ({[p[:4] for p in iw]})')
     errors += errors2
+# full dates (day/month/year) in brackets after "Role, Company"
+with tool() as pg:
+    got = pg.evaluate("""() => {const L = (t, b) => ({t, bullet: !!b, page: 1, col: 0, x: b ? 10 : 0, ind: b ? 10 : 0});
+      const r = markedPositions([L('Data Researcher, Lindegroen Labs(01/08/2018 – 01/09/2019)'), L('Analysed plant genomes in Python', 1),
+                                 L('Data Scientist, Acme Labs (01/10/2019 – present)'), L('Built models', 1)], 0);
+      return r.positions.map(p => [r.employers.find(e => e.id == p.employer).organisation, p.role, p.start, p.end])}""")
+    check(got == [['Lindegroen Labs', 'Data Researcher', '08/2018', '09/2019'], ['Acme Labs', 'Data Scientist', '10/2019', 'Present']],
+          f'"Role, Company (01/08/2018 – 01/09/2019)" starts a position ({got})')
+    errors += pg.errors
 check(not errors, f'no page errors {errors}')
 done()
