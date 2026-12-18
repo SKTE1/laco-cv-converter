@@ -983,7 +983,7 @@ function panelHtml(r){const pr=S.profile;
  if(r=='photo'){const f=PFIT(),np=!!pr.noPhoto;const kind=cvKind();
   if(np)return kind+`<p class="hint">Freelance CVs have no photo: the photo frames stay empty on every slide.</p>`;
   return kind+`<div class="photo big">${pr.photo?`<div class="pfocus" id="pFocus" title="Drag the frame to choose what shows"><img alt="" src="${esc(photoShown())}" draggable="false"><div class="pcrop" style="${cropCss()}"></div></div>`:'<img alt="">'}<div><label class="btn pri" for="fPhoto">${pr.photo?'Change photo':'Choose photo'}</label><input type="file" id="fPhoto" accept="image/png,image/jpeg" hidden>${pr.photo?'<br><button class="btn del" data-a="nophoto">Remove photo</button>':''}</div></div>${pr.photo?`<div class="pzoom"><label for="pZoom">Zoom</label><input type="range" id="pZoom" min="1" max="3" step="0.05" value="${f.z}"><output id="pZoomV">${Math.round(f.z*100)}%</output><button class="btn ghost sm" data-a="pfitreset">Reset</button></div>`:''}<p class="hint">The same photo is used on every slide. ${pr.photo?'Drag the frame to choose what shows on the slides, or click where it should go. Zoom in to crop tighter.':'It is cropped to fit each frame.'}</p>`}
- if(r=='summary')return fld('Summary','summary',S.summary.join('\n\n'),{area:1,rows:12,t:'paras',help:'blank line between paragraphs'})+fitbar('summary');
+ if(r=='summary')return fld('Summary','summary',S.summary.join('\n\n'),{area:1,rows:12,t:'paras',help:'blank line between paragraphs'})+`<div class="f"><label>Third person</label><div class="mkb" style="margin:0">${['he','she'].map(x=>`<button class="btn sm ${(S.profile.pronoun||'he')==x?'pri':''}" data-a="third" data-i="${x}">${x=='he'?'He':'She'}</button>`).join('')}</div><p class="hint" style="margin-top:6px">Rewrites "I am … my" as "${(S.profile.pronoun||'he')=='he'?'He is … his':'She is … her'}". CVs read in intake get this automatically.</p></div>`+fitbar('summary');
  if(r=='skills'){const open=UI.sec||'hard';const body={
    hard:fld('Hard skills','skills.hard',S.skills.hard.join('\n'),{area:1,rows:12,t:'lines',help:'one per line, **key** = darker'}),
    soft:fld('Soft skills','skills.soft',S.skills.soft.join('\n'),{area:1,rows:8,t:'lines',help:'one per line'}),
@@ -1396,6 +1396,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a=='proj'){UI.proj=UI.proj==+b.dataset.i?-1:+b.dataset.i;rerender();return}
  if(a=='del'){S[l].splice(+b.dataset.i,1);if(l=='positions'){UI.reg=null;renderPanel();update();return}}
  if(a=='delproj'){const p=S.positions[+UI.reg.slice(4)];p.projects.splice(+b.dataset.i,1);UI.proj=-1}
+ if(a=='third'){const to=b.dataset.i,was=S.profile.pronoun||'he';S.profile.pronoun=to;S.summary=S.summary.map(x=>{const y=thirdPerson(x,to);return was!=to?swapPronoun(y,to):y});isSample=false;rerender();toast(to=='she'?'Summary in the third person: she':'Summary in the third person: he');return}
  if(a=='addproj'){const p=S.positions[+UI.reg.slice(4)];p.projects.push(newProject());UI.proj=p.projects.length-1}
  if(a=='nophoto'){S.profile.photo='';delete S.profile.photoFit}
  if(a=='cvkind'){setKind(b.dataset.i);return}
@@ -1846,6 +1847,36 @@ function splitCert(t){let x=cleanLine(String(t||'')).replace(/^[\-–*•▪●]
  const d=x.match(new RegExp(DATE_W,'i'));if(d)year=normDate(d[0]);
  const name=stripDates(x).replace(CERT_LABEL,' ').replace(/[()\[\]{}:]/g,' ').replace(/\s+([,;.])/g,'$1').replace(/\s*[|·•\/;,–—-]\s*(?=[|·•\/;,–—-]|$)/g,' ').replace(/^[\s|·•\/;,.–—-]+|[\s|·•\/;,–—-]+$/g,'').replace(/\s{2,}/g,' ').trim();
  return {name,code,year}}
+// a summary written as "I am … my …" rewritten in the third person ("He is … his …"), in English and Dutch.
+// Rules only (no AI): the pronouns, "I am/have/do" and the verb right after "I" (an adverb such as "also" may sit between).
+const TP={he:{s:'he',o:'him',p:'his',ps:'his',r:'himself',nl:'hij',nlo:'hem',nlp:'zijn'},she:{s:'she',o:'her',p:'her',ps:'hers',r:'herself',nl:'zij',nlo:'haar',nlp:'haar'}};
+const TP_ADV='also|always|often|usually|really|truly|recently|currently|now|still|particularly|especially|strongly|quickly|never|enjoy|love|like|thereby|further|easily|mostly|mainly|actively|genuinely|regularly';
+const TP_IRR={am:'is',have:'has',do:'does',go:'goes','was':'was',can:'can',could:'could',will:'will',would:'would',should:'should',may:'may',might:'might',must:'must',shall:'shall',did:'did',had:'had'};
+const TP_NL={ben:'is',heb:'heeft',kan:'kan',wil:'wil',zal:'zal',mag:'mag',moet:'moet',ga:'gaat',sta:'staat',doe:'doet',zie:'ziet',was:'was',had:'had',werd:'werd',word:'wordt',kon:'kon',wou:'wou',zou:'zou',ging:'ging',deed:'deed',hou:'houdt',houd:'houdt'};
+function conj3(v){const w=v.toLowerCase();if(TP_IRR[w]!=null)return keepCase(v,TP_IRR[w]);if(/(s|sh|ch|x|z|o)$/.test(w))return v+'es';if(/[^aeiou]y$/.test(w))return v.slice(0,-1)+'ies';return v+'s'}
+function conjNl(v){const w=v.toLowerCase();if(TP_NL[w])return keepCase(v,TP_NL[w]);if(/(t|te|de|en)$/.test(w))return v;return v+'t'}
+const NL_NOVERB=/^(graag|ook|al|nog|vooral|altijd|steeds|vaak|echt|zeker|niet|wel|nu|dan|daarbij|daarnaast|hierbij|zelf|eerst|meestal|soms|enorm|sterk|veel|heel|zeer)$/i,NL_CONJ=/^(en|maar|want|of|dat|omdat|als|toen|waar|die|wat|zodat|terwijl|hoewel|waarbij|waarin|wanneer|indien|zoals|tenzij|nadat|voordat|sinds)$/i;
+const keepCase=(from,to)=>/^[A-Z]/.test(from)?to[0].toUpperCase()+to.slice(1):to;
+function thirdPerson(t,pr){const P=TP[pr]||TP.he;let x=String(t||'');
+ // English
+ x=x.replace(/\bI['’]m\b/g,'I am').replace(/\bI['’]ve\b/g,'I have').replace(/\bI['’]ll\b/g,'I will').replace(/\bI['’]d\b/g,'I would')
+  .replace(/\bI do not\b/g,'I does not').replace(/\bI don['’]t\b/g,`I doesn't`).replace(/\bI am not\b/g,'I is not');
+ x=x.replace(new RegExp(`\\bI\\s+((?:(?:${TP_ADV})\\s+)?)([a-z]+)\\b(?!['’])`,'g'),(m,adv,v)=>{const a=adv.trim().split(/\s+/).filter(Boolean);
+  if(a.length&&/^(enjoy|love|like)$/.test(a[0]))return `I ${conj3(a[0])} ${v}`;if(/^(is|does)$/.test(v))return m;return `I ${adv}${conj3(v)}`});
+ x=x.replace(/\bmyself\b/gi,m=>keepCase(m,P.r)).replace(/\bmine\b/gi,m=>keepCase(m,P.ps)).replace(/\bmy\b/gi,m=>keepCase(m,P.p)).replace(/\bme\b/g,P.o).replace(/\bMe\b/g,keepCase('M',P.o));
+ x=x.replace(/(^|[.!?]\s+|\n)I\b/g,(m,a)=>a+keepCase('X',P.s)).replace(/(?<!\b[A-Z]{2,}\s)\bI\b(?!['’.])/g,P.s);   // not the I of "PSM I"
+ // Dutch
+ // "heb ik", "werkte ik", "werk ik": the verb before "ik" (not after en, dat, omdat …)
+ x=x.replace(/(^|[^\p{L}])(\p{L}+)\s+ik\b/gu,(m,a,v)=>NL_CONJ.test(v)||NL_NOVERB.test(v)?m:`${a}${conjNl(v)} ${P.nl}`);
+ // "Ik werk", "en ik begeleid": the verb after "ik" at the start of a sentence or after en/maar/want; elsewhere only "ik" changes
+ x=x.replace(/(^|[.!?;:]\s+|\n|\b(?:en|maar|want)\s+)([Ii]k)\s+(\p{L}+)/gu,(m,a,ik,v)=>`${a}${keepCase(ik,P.nl)} ${NL_NOVERB.test(v)?v:conjNl(v)}`)
+  .replace(/\bik\b/g,P.nl).replace(/\bIk\b/g,keepCase('X',P.nl))
+  .replace(/\b(mezelf|mijzelf)\b/gi,'zichzelf').replace(/\bmijn\b/g,P.nlp).replace(/\bMijn\b/g,keepCase('M',P.nlp)).replace(/\b(mij|me)\b(?=[\s.,;!?]|$)/g,P.nlo);
+ return x}
+// he <-> she in a summary that is already in the third person
+function swapPronoun(t,to){const she=to=='she';let x=String(t||'');
+ if(she)return x.replace(/\bhimself\b/gi,m=>keepCase(m,'herself')).replace(/\bhim\b/gi,m=>keepCase(m,'her')).replace(/\bhis\b/gi,m=>keepCase(m,'her')).replace(/\bhe\b/gi,m=>keepCase(m,'she')).replace(/\bhij\b/gi,m=>keepCase(m,'zij')).replace(/\bhem\b/gi,m=>keepCase(m,'haar')).replace(/\bzijn\b(?=\s+\p{L})/giu,m=>keepCase(m,'haar'));
+ return x.replace(/\bherself\b/gi,m=>keepCase(m,'himself')).replace(/\bher\b(?=\s+(?!and|or|to|in|at|on|with|for|of|by|as|from|the|a|an)\p{L})/giu,m=>keepCase(m,'his')).replace(/\bher\b/gi,m=>keepCase(m,'him')).replace(/\bhers\b/gi,m=>keepCase(m,'his')).replace(/\bshe\b/gi,m=>keepCase(m,'he')).replace(/\bzij\b/gi,m=>keepCase(m,'hij'))}
 function suggest(lines){const out={name:'',summary:'',hard:[],soft:[],languages:[],education:[],certificates:[],exp:[],employers:[],positions:[]};
  const p1=lines.filter(l=>l.page==1),big=[...p1].sort((a,b)=>b.sz-a.sz);
  const nm=big.find(l=>/^[\p{L}'’.\- ]{3,40}$/u.test(l.t)&&l.t.split(' ').length>=2&&l.t.split(' ').length<=4&&!headOf(l.t));
@@ -2500,13 +2531,13 @@ $('#found').addEventListener('click',e=>{const b=e.target.closest('[data-sg]');i
   if(F.noPhoto)S.profile.noPhoto=true;else if(S.mode=='finetune'&&found.images?.[0]){const im=found.images[0];S.profile.photo=im.url;
    if(im.crop){const [l,t,r,b]=im.crop,vw=1-l-r,vh=1-t-b;if(vw>0&&vh>0&&(vw<1||vh<1))S.profile.photoFit={x:vw<1?+(l/(1-vw)).toFixed(3):.5,y:vh<1?+(t/(1-vh)).toFixed(3):.5,z:+(1/Math.max(vw,vh)).toFixed(3)}}}   // the photo and its framing from the slide
   if(F.first&&!S.profile.first&&!S.profile.last){S.profile.first=nameCase(F.first);S.profile.last=nameCase(F.last)}for(const x of ['role',...(S.mode=='intake'?[]:['tagline']),'headline'])if(F[x]&&!S.profile[x])S.profile[x]=F[x];
-  if(F.summary&&!S.summary.length)S.summary=F.summary.split(/\n\s*\n/);
+  if(F.summary&&!S.summary.length)S.summary=F.summary.split(/\n\s*\n/).map(x=>thirdPerson(x,S.profile.pronoun));
   for(const x of ['hard','soft'])for(const it of F[x])if(!S.skills[x].some(y=>y.toLowerCase()==it.toLowerCase()))S.skills[x].push(it);
   for(const x of F.languages)if(!S.languages.some(y=>y.language.toLowerCase()==x.language.toLowerCase()))S.languages.push({...x});
   for(const x of F.certificates)if(!S.certificates.some(y=>y.name==x.name))S.certificates.push({...x});
   for(const x of F.education)if(!S.education.some(y=>y.degree==x.degree))S.education.push({...x});sortEdu();
   if(F.positions?.length){const lacoEmpty=S.positions.length==0;if(lacoEmpty)S.employers=S.employers.filter(e=>e.organisation&&e.start);addPos(F.positions)}}
- if(k=='summary')S.summary=F.summary.split(/\n\s*\n/);
+ if(k=='summary')S.summary=F.summary.split(/\n\s*\n/).map(x=>thirdPerson(x,S.profile.pronoun));
  const again=!!b.dataset.again;
  if(k=='hard'||k=='soft')for(const x of pick(F[k]))if(again||!S.skills[k].some(y=>y.toLowerCase()==x.toLowerCase()))S.skills[k].push(x);
  if(k=='languages')for(const x of pick(F.languages))if(again||!S.languages.some(y=>y.language.toLowerCase()==x.language.toLowerCase()))S.languages.push({...x});

@@ -50,6 +50,12 @@ Storage: localStorage `lacoCvDraft` (the CV) and `lacoCvSettings`; IndexedDB `la
   indented -2) and keeps the strongest. Too many: the weakest become projects of the position above. Too few: short
   non-bullet lines in the text with dates, a job word or bold start new positions. Still off: a toast says so.
 
+**Summary**
+- Written in the third person. `thirdPerson(text, 'he'|'she')` rewrites "I am … my" (EN) and "Ik ben … mijn" (NL) with rules:
+  pronouns, "I am/have/do", the verb right after "I" (+s), Dutch verb order ("heb ik" -> "heeft hij"). Intake applies it when it
+  fills the summary; the He/She buttons in the summary editor apply it again (`swapPronoun` switches he and she). The choice is
+  `profile.pronoun` (default he).
+
 **Skills**
 - `skillItems` (reading a CV, and Add into a skills field): a label before a list goes (`stripSkillLabels`: "BI tools: Power BI,
   Tableau" gives two skills, several labels on one line too, a label alone on its line gives nothing); a label before one item stays.
