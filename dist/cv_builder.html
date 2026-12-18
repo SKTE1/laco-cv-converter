@@ -30,7 +30,8 @@ select option,select optgroup{background:var(--field);color:var(--ink)}
 .tplinfo{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:var(--radius-md);background:var(--wash);margin-bottom:10px;font-size:14px}.tplinfo small{color:var(--ink-soft)}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer}.switch input{appearance:none;flex:none;width:44px;height:26px;border-radius:999px;background:var(--line-strong);position:relative;cursor:pointer;transition:background .15s}
 .switch input::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}.switch input:checked{background:var(--teal-brand)}.switch input:checked::after{transform:translateX(18px)}
-.settings .err{color:var(--error)}</style>
+.settings .err{color:var(--error)}
+.settings .about summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--teal)}.settings .about h4{margin:12px 0 2px;font-size:13px}.settings .about ul{margin:0;padding-left:18px;font-size:13px;color:var(--ink-soft);line-height:1.5}</style>
 <style>
 /* VOICE: LACO internal tool: plain sentences, sentence case, verb-first buttons (LACO design system).
    IDEA: a consultant's desk: source CV left, one form step at a time, the real slides right.
@@ -548,6 +549,8 @@ body.editing.importing .panel{width:clamp(330px,28vw,440px)}
      <p class="hint" style="margin-top:6px">A PowerPoint file: its last slide is used, with its own colours, fonts and pictures. Kept in this browser.</p>
      <p class="err" id="finUpErr" hidden></p></section>
     <section><label class="switch"><span><h3>Edit the final slide</h3><p style="margin:0">Click its texts and pictures to change them for this CV, like the rest of the CV.</p></span><input type="checkbox" id="setEditFinal"></label></section>
+    <section class="about"><h3>Version</h3><p>CV Converter 1.3.0, 18 Dec 2026</p>
+     <details><summary>What changed</summary><h4>1.3.0 <small>18 Dec 2026</small></h4><ul><li>Skills: category labels before a list and knowledge levels in brackets are left out.</li><li>Summary: a first-person summary is rewritten in the third person.</li><li>Project &amp; responsibilities: one field for the text and its bullets.</li><li>Timeline: one position under an employer keeps only the grey row.</li><li>Positions: full dates (01/08/2018), &quot;Role, Company&quot; headers and periods over two lines are read.</li></ul><h4>1.2.0 <small>18 Dec 2026</small></h4><ul><li>Certificates: text is split into name, code and date.</li></ul><h4>1.1.0 <small>16 Dec 2026</small></h4><ul><li>Marking: say how many positions a CV has.</li></ul><h4>1.0.0 <small>16 Dec 2026</small></h4><ul><li>First version in this repository.</li></ul></details></section>
    </div></aside>
   <div class="start" id="tplAsk" hidden role="dialog" aria-modal="true" aria-labelledby="tplH"><div class="startcard">
    <h2 id="tplH">The LACO template could not be loaded</h2>
