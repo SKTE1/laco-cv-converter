@@ -74,6 +74,7 @@ Storage: localStorage `lacoCvDraft` (the CV) and `lacoCvSettings`; IndexedDB `la
   the old employer if nothing is left under it. "New employer" never does this.
 - Hidden positions: `cards === false` (not on position slides) or `timeline === false`; a clickable crossed-out eye unhides them.
 - Combined layout: heading "Project & Responsibilities", longer text (`LIM.combined`), responsibilities always bullets.
+  The editor shows one field (`data-t="comb"`): text lines go to `description`, lines starting with - or • to `responsibilities`.
 - Capitals are fixed on the fly for roles, organisations, clients, languages and levels.
 
 ## Known gaps

@@ -1017,9 +1017,10 @@ function panelHtml(r){const pr=S.profile;
   <label class="chk"><input type="checkbox" data-k="${k}.cards" data-t="bool" ${p.cards!==false?'checked':''}> Show on the position slides</label>${p.cards===false?'<p class="hint">Only in the timeline. To edit it later: click the timeline, then this position in the list.</p>':''}
   ${p.projects.map((q,j)=>{const c=`${k}.projects.${j}`,open=(UI.proj??-1)==j;return `<section class="acc ${open?'open':''}"><button class="acch" data-a="proj" data-i="${j}" aria-expanded="${open}"><span>${esc(q.name)||'Project '+(j+1)}</span><em>${(q.responsibilities||[]).length} lines</em></button>${open?`<div class="accb">
    ${fld('Project name',c+'.name',q.name)}
-   <div class="f"><label>Layout</label><div class="seg2"><label><input type="radio" name="lay${j}" value="separate" data-k="${c}.layout" data-t="text" ${q.layout!='combined'?'checked':''}>Project, then Responsibilities</label><label><input type="radio" name="lay${j}" value="combined" data-k="${c}.layout" data-t="text" ${q.layout=='combined'?'checked':''}>Combined</label></div><p class="hint" style="margin-top:6px">${q.layout=='combined'?'One heading and a longer text: describe the project and the work in sentences. Responsibilities you add still show as bullets under it.':'A short project description, then the responsibilities as bullets.'}</p></div>
-   ${fld(q.layout=='combined'?'Project & responsibilities':'Description',c+'.description',q.description,{area:1,lim:q.layout=='combined'?LIM.combined:LIM.description,rows:q.layout=='combined'?8:4})}
-   ${fld('Responsibilities',c+'.responsibilities',(q.responsibilities||[]).join('\n'),{area:1,rows:5,t:'lines',help:'one per line'})}
+   <div class="f"><label>Layout</label><div class="seg2"><label><input type="radio" name="lay${j}" value="separate" data-k="${c}.layout" data-t="text" ${q.layout!='combined'?'checked':''}>Project, then Responsibilities</label><label><input type="radio" name="lay${j}" value="combined" data-k="${c}.layout" data-t="text" ${q.layout=='combined'?'checked':''}>Combined</label></div><p class="hint" style="margin-top:6px">${q.layout=='combined'?'One heading and one text: describe the project and the work in sentences. Start a line with - or • to make it a bullet.':'A short project description, then the responsibilities as bullets.'}</p></div>
+   ${q.layout=='combined'   // one field: the text, and any line that starts with "-" or "•" is a bullet (kept as responsibilities)
+     ?fld('Project & responsibilities',c+'.description',[q.description,...(q.responsibilities||[]).map(r=>'• '+r)].filter(Boolean).join('\n'),{area:1,lim:LIM.combined,rows:10,t:'comb'})
+     :fld('Description',c+'.description',q.description,{area:1,lim:LIM.description,rows:4})+fld('Responsibilities',c+'.responsibilities',(q.responsibilities||[]).join('\n'),{area:1,rows:5,t:'lines',help:'one per line'})}
    ${fld('Environment & tools',c+'.tools',(q.tools||[]).join(', '),{t:'csv',help:'comma separated'})}
    ${p.projects.length>1?`<button class="btn del" data-a="delproj" data-i="${j}">Remove this project</button>`:''}</div>`:''}</section>`}).join('')}
   <button class="btn sm" data-a="addproj">Add a project for this client</button>
@@ -1342,7 +1343,11 @@ const pEnd=()=>{if(!pDrag)return;pDrag=null;clearTimeout(pTimer);pLast=Date.now(
 panel.addEventListener('pointerup',pEnd);panel.addEventListener('pointercancel',pEnd);
 panel.addEventListener('input',e=>{if(e.target.id!='pZoom')return;const z=+e.target.value;S.profile.photoFit={...PFIT(),z};const o=$('#pZoomV');if(o)o.textContent=Math.round(z*100)+'%';placeCrop();restyleSoon()});
 panel.addEventListener('change',e=>{if(e.target.id=='pZoom'){clearTimeout(pTimer);pLast=Date.now();restylePhotos();isSample=false;update()}});
-panel.addEventListener('input',e=>{const el=e.target;if(!el.dataset.k||el.type=='radio'||el.type=='checkbox')return;setPath(el.dataset.k,parse(el));isSample=false;
+const COMB_B=/^\s*[-•*▪●–]\s*/;
+panel.addEventListener('input',e=>{const el=e.target;if(!el.dataset.k||el.type=='radio'||el.type=='checkbox')return;
+ if(el.dataset.t=='comb'){const base=el.dataset.k.replace(/\.description$/,''),L=el.value.split('\n');   // combined layout: text lines and bullet lines in one field
+  setPath(base+'.description',L.filter(l=>!COMB_B.test(l)).join(' ').replace(/\s+/g,' ').trim());setPath(base+'.responsibilities',L.filter(l=>COMB_B.test(l)).map(l=>l.replace(COMB_B,'').trim()).filter(Boolean))}
+ else setPath(el.dataset.k,parse(el));isSample=false;
  {const m=el.dataset.k.match(/^employers\.(\d+)\.organisation$/),id=m&&S.employers[+m[1]]?.id;if(id){const li=$(`#emPick li[data-v="${CSS.escape(id)}"] b`);if(li)li.textContent=el.value||'(unnamed)';const b=$('#emSel .pv b');if(b&&S.positions[+$('#emSel').dataset.pos]?.employer==id)b.textContent=el.value||'(unnamed)'}}
  if(el.dataset.lim){const i=el.closest('.f').querySelector('label i');i.textContent=`${el.value.length}/${el.dataset.lim}`;i.className=el.value.length>+el.dataset.lim?'over':''}
  clearTimeout(tmr);tmr=setTimeout(update,140)});
@@ -2804,6 +2809,7 @@ function addToField(f,t){const hint=$('#txthint'),d=f.dataset.t;
  if(/\.responsibilities$/.test(f.dataset.k))t=splitResp(t).join('\n');   // one per divider and per sentence
  if(/^skills\.(hard|soft)$/.test(f.dataset.k)&&(/[,;]/.test(t)||DIV_RE.test(t)||/\s{3,}/.test(t)))t=splitItems(t).join('\n');   // a list of skills: one per line
  if(f.tagName=='INPUT'&&d!='csv')f.value=isDatePath(f.dataset.k)?normDate(t):isNamePath(f.dataset.k)?nameCase(t):t;                       // one-line field: the line replaces it
+ else if(d=='comb'){const L=f.value.split('\n');f.value=[[...L.filter(l=>!COMB_B.test(l)),t].join(' ').replace(/\s+/g,' ').trim(),...L.filter(l=>COMB_B.test(l))].join('\n')}   // combined: text joins the text, above the bullets
  else f.value=!f.value?t:d=='lines'?f.value.replace(/\n*$/,'')+'\n'+t:d=='csv'?f.value.replace(/,?\s*$/,'')+', '+t:f.value.replace(/\s*$/,'')+' '+t;
  f.dispatchEvent(new Event('input',{bubbles:true}));f.focus({preventScroll:true});f.scrollIntoView({block:'nearest'});
  const lbl=f.closest('.f')?.querySelector('label')?.childNodes[0]?.textContent?.trim()||'the field';
